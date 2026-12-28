@@ -1,0 +1,28 @@
+{
+  "name": "gyan-samvaad-web",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fontsource/noto-sans": "6.0.1",
+    "@fontsource/noto-serif": "6.0.1",
+    "@fontsource/noto-serif-devanagari": "6.0.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.15",
+    "@vitejs/plugin-react": "6.4.0",
+    "jsdom": "31.3.0",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  }
+}

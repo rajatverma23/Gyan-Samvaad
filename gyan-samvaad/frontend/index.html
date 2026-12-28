@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <title>Gyan Samvaad · ज्ञान संवाद</title>
+    <meta name="description" content="Questions and answers on the Patañjali Yoga Sūtra and the Haṭha Yoga Pradīpikā, in English and Hindi." />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='30' fill='%239c3f17'/><text x='32' y='43' font-size='30' text-anchor='middle' fill='%23fff8ec'>ज्ञ</text></svg>" />
+    <script>
+      // Before first paint, so a dark-theme visitor sees no flash of light
+      try {
+        const saved = localStorage.getItem('theme')
+        document.documentElement.dataset.theme =
+          saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+      } catch {
+        document.documentElement.dataset.theme = 'light'
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

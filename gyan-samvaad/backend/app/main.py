@@ -3,9 +3,11 @@
 import uuid
 from contextlib import asynccontextmanager
 from functools import lru_cache
+from pathlib import Path
 from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Response
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, StringConstraints
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
@@ -16,6 +18,8 @@ from app.config import Settings, get_settings
 from app.db import get_engine, get_session
 from app.embeddings import Embedder
 from app.llm import LLM
+
+WEB_PAGE = Path(__file__).resolve().parents[2] / "frontend" / "dist"  # made by "npm run build"
 
 
 @lru_cache
@@ -120,3 +124,12 @@ def chat(
     except UnknownConversation:
         raise HTTPException(404, "Unknown conversation") from None
     return to_response(reply, request.language)
+
+
+def serve_web_page(api: FastAPI, folder: Path) -> None:
+    """Serve the built page from the same address as the API, if it has been built."""
+    if folder.is_dir():
+        api.mount("/", StaticFiles(directory=folder, html=True), name="web")
+
+
+serve_web_page(app, WEB_PAGE)  # last: it takes every path the routes above do not

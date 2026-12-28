@@ -13,7 +13,7 @@ import time
 import uuid
 from dataclasses import dataclass
 
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.config import Settings
@@ -68,6 +68,14 @@ def find(session: Session, embedder: Embedder, text: str, threshold: float) -> F
     return Found(entry if score >= threshold else None, score, ranked)
 
 
+def is_stored_question(session: Session, question: str) -> bool:
+    """Already complete, such as a suggestion that was clicked: nothing to rewrite."""
+    ending = "?।.! "
+    asked = question.lower().strip().rstrip(ending)
+    matches = (func.rtrim(func.lower(c), ending) == asked for c in (Entry.question_en, Entry.question_hi))
+    return session.scalar(select(Entry.id).where(Entry.active, or_(*matches)).limit(1)) is not None
+
+
 def rewrite(llm: LLM, question: str, history: list[Message]) -> str:
     """The follow-up as a complete question, or unchanged."""
     try:
@@ -110,11 +118,12 @@ def ask(
             .order_by(Message.id.desc()).limit(HISTORY_TURNS)
         ))[::-1]
 
+    complete_already = bool(history) and is_stored_question(session, question)
     session.commit()  # do not hold a transaction open while the model works
 
-    # Every follow-up is completed first: on its own, "how do I do it?" matches some other pose
+    # Every other follow-up is completed first: on its own, "how do I do it?" matches some other pose
     searched = None
-    if history and llm:
+    if history and llm and not complete_already:
         complete = rewrite(llm, question, history)
         if complete.casefold() != question.casefold():
             searched = complete

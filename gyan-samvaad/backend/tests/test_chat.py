@@ -29,8 +29,11 @@ SHAVASANA = "How to do Shavasana?"
 class FakeModel:
     """The same text gets the same vector; different texts get unrelated ones."""
 
+    def __init__(self):
+        self.same_as = {}  # text: another text it should be found as
+
     def encode(self, texts, **options):
-        return [[b - 127.5 for b in hashlib.sha512(t.encode()).digest()] for t in texts]
+        return [[b - 127.5 for b in hashlib.sha512(self.same_as.get(t, t).encode()).digest()] for t in texts]
 
 
 class FakeServer:
@@ -279,22 +282,34 @@ def test_follow_up_is_rewritten_and_searched_again(client, server):
     assert message.matched_entry_id == stored("hatha:6").id
 
 
-def test_follow_up_is_rewritten_even_if_it_would_match_something(client, server):
+def test_follow_up_is_rewritten_even_if_it_would_match_something(client, server, embedder):
     first = ask(client, SHAVASANA)
     server.requests.clear()
     server.replies = [SHAVASANA, "Lie on your back."]
+    embedder.model.same_as["How do I do it?"] = "What is Yoga?"  # close to the wrong entry
 
-    reply = ask(client, "What is Yoga?", conversation_id=first["conversation_id"])  # a stored question
+    reply = ask(client, "How do I do it?", conversation_id=first["conversation_id"])
 
     assert saved(reply["message_id"]).matched_entry_id == stored("hatha:6").id
 
 
-def test_follow_up_without_the_model_is_searched_as_asked(client, server, monkeypatch):
+@pytest.mark.parametrize("question", ["What is Yoga?", "what is yoga", "योग क्या है ?"])
+def test_a_stored_question_is_not_rewritten(client, server, question):
+    first = ask(client, SHAVASANA)
+    server.requests.clear()
+
+    ask(client, question.replace(" ?", "?"), conversation_id=first["conversation_id"])
+
+    assert all("complete follow-up questions" not in r["messages"][0]["content"] for r in server.requests)
+
+
+def test_follow_up_without_the_model_is_searched_as_asked(client, server, monkeypatch, embedder):
     first = ask(client, SHAVASANA)
     monkeypatch.setenv("LLM_BASE_URL", "http://127.0.0.1:1/v1")
     get_settings.cache_clear()
+    embedder.model.same_as["How do I do it?"] = SHAVASANA
 
-    reply = ask(client, "What is Yoga?", conversation_id=first["conversation_id"])
+    reply = ask(client, "How do I do it?", conversation_id=first["conversation_id"])
 
     assert reply["answer_source"] == "stored" and saved(reply["message_id"]).search_question is None
 
