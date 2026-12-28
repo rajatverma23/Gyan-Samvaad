@@ -2,10 +2,10 @@
   "name": "whatsapp-multilingual-bot",
   "version": "2.0.0",
   "description": "Multi-lingual WhatsApp bot with unified TTS endpoint for English and Hindi",
-  "main": "whatsapp_bot_updated.js",
+  "main": "index_ii_eng_hin_latest.js",
   "scripts": {
-    "start": "node whatsapp_bot_updated.js",
-    "dev": "NODE_ENV=development node whatsapp_bot_updated.js",
+    "start": "node index_ii_eng_hin_latest.js",
+    "dev": "NODE_ENV=development node index_ii_eng_hin_latest.js",
     "test": "python3 test_services.py",
     "test-preprocessing": "node test_preprocessing.js",
     "setup": "bash setup.sh",

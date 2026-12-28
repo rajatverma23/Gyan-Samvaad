@@ -1,5 +1,5 @@
 const { Client } = require('whatsapp-web.js');
-const { v4: uuidv4 } = require('uuid');
+const { randomUUID: uuidv4 } = require('crypto');
 const https = require('https');
 const http = require('http');
 const { URL } = require('url');
@@ -763,7 +763,7 @@ async function transcribeWithWhisper(audioPath, language) {
         // HINDI ASR - Using exact config from test_hindi_asr.ipynb
         if (language === 'hin') {
             const FormData = require('form-data');
-            const { v4: uuidv4 } = require('uuid');
+            const { randomUUID: uuidv4 } = require('crypto');
 
             const form = new FormData();
             form.append('file', fs.createReadStream(audioPath), {
