@@ -5,6 +5,10 @@
 // Nothing leaves the machine: WhatsApp, the open port and every outgoing request
 // are replaced. Run it in an empty folder, where no saved WhatsApp login exists.
 // Prints, for each message, what the bot sent and the session ID it gave the backend.
+//
+// With HARNESS_SERVE=1 and no messages, the bot's web page is served on a free
+// localhost port instead. One line reports the address the bot asked for and the
+// port in use; the process then runs until it is killed.
 
 const Module = require('module');
 const net = require('net');
@@ -58,13 +62,21 @@ http.request = https.request = (url, options, onResponse) => {
     return request;
 };
 
-net.Server.prototype.listen = function () { return this; };
+const serve = process.env.HARNESS_SERVE === '1';
+const listen = net.Server.prototype.listen;
+net.Server.prototype.listen = function (port, host) {
+    if (!serve) return this;
+    return listen.call(this, 0, '127.0.0.1', () => {
+        process.stdout.write(JSON.stringify({ asked: [port, host], port: this.address().port }) + '\n');
+    });
+};
 net.Socket.prototype.connect = () => { throw new Error('the harness does not allow network connections'); };
 
 console.log = console.warn = console.error = (...args) => process.stderr.write(args.join(' ') + '\n');
 
 async function main() {
     require(entry);
+    if (serve) return;
     const transcript = [];
     for (const body of JSON.parse(script)) {
         replies = { sent: [], session: null };

@@ -1,5 +1,5 @@
 const { Client } = require('whatsapp-web.js');
-const { randomUUID: uuidv4 } = require('crypto');
+const { randomUUID: uuidv4, createHash, timingSafeEqual } = require('crypto');
 const https = require('https');
 const http = require('http');
 const { URL } = require('url');
@@ -13,9 +13,34 @@ const path = require('path');
 const fetch = require('node-fetch');
 const qrcodeTerminal = require('qrcode-terminal');
 const FormData = require('form-data');
+// The web page shows the login QR code and the bot's replies, so it needs a
+// password and listens only on this machine unless WEB_HOST says otherwise.
+const WEB_HOST = process.env.WEB_HOST || '127.0.0.1';
+const WEB_PASSWORD = process.env.WEB_PASSWORD || '';
+
+function hasWebPassword(req) {
+    if (!WEB_PASSWORD) return false; // no password set: the page is off
+    const [scheme, encoded = ''] = (req.headers.authorization || '').split(' ');
+    const credentials = Buffer.from(encoded, 'base64').toString(); // "user:password"
+    const password = credentials.slice(credentials.indexOf(':') + 1);
+    const digest = text => createHash('sha256').update(text).digest();
+    return scheme === 'Basic' && timingSafeEqual(digest(password), digest(WEB_PASSWORD));
+}
+
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server, { path: '/whatsapp/socket.io' });
+const io = new Server(server, {
+    path: '/whatsapp/socket.io',
+    // Checked for every new live-feed connection, polling or WebSocket
+    allowRequest: (req, callback) => callback(null, hasWebPassword(req))
+});
+
+app.use((req, res, next) => {
+    if (hasWebPassword(req)) return next();
+    if (!WEB_PASSWORD) return res.status(403).send('The page is off: set WEB_PASSWORD and restart the bot.');
+    res.set('WWW-Authenticate', 'Basic realm="WhatsApp bot", charset="UTF-8"');
+    res.status(401).send('Password required');
+});
 const Sanscript = require('@indic-transliteration/sanscript');
 
 // ==================== DISCLAIMERS ====================
@@ -1694,6 +1719,7 @@ io.on('connection', (socket) => {
     });
 });
 
-server.listen(3333, '0.0.0.0', () => {
-    console.log('🚀 Server running on http://0.0.0.0:3333/whatsapp/');
+server.listen(3333, WEB_HOST, () => {
+    console.log(`🚀 Server running on http://${WEB_HOST}:3333/whatsapp/`);
+    if (!WEB_PASSWORD) console.log('🔒 The web page is off until WEB_PASSWORD is set.');
 });
