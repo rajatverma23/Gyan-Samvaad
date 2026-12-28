@@ -12,13 +12,15 @@ services:
     volumes:
       - ./logs:/workspace/yoga_rag_app/logs
       - ./data:/workspace/yoga_rag_app/data
-      - ./huggingface_cache:/root/.cache/huggingface
+      # Models are cached on the host, in the user's own Hugging Face cache
+      - ${HF_HOME:-${HOME}/.cache/huggingface}:/hf_cache
+    # Run as the host user, so the cache does not fill with root-owned files
+    user: "${PUID:-1003}:${PGID:-1003}"
     env_file:
       - .env
     environment:
       - PYTHONUNBUFFERED=1
-    networks:
-      - host
+      - HF_HOME=/hf_cache
     deploy:
       resources:
         reservations:
@@ -27,7 +29,3 @@ services:
               count: all
               capabilities: [gpu]
     restart: unless-stopped
-
-networks:
-  yoga-network:
-    driver: bridge
