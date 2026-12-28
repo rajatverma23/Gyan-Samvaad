@@ -15,10 +15,12 @@ class Settings(BaseSettings):
     database_url: str
 
     hf_home: Path = Path.home() / ".cache" / "huggingface"
-    embed_model: str = "BAAI/bge-m3"
+    embed_model: str = "bharatgenai/Param2-Embedding-1.4B"
     embed_device: str = "cpu"  # "cuda" to embed on a GPU
+    embed_threads: int = Field(16, ge=1)  # CPU threads for embedding; the server may be shared
     llm_model: str = "openai/gpt-oss-20b"
-    llm_base_url: str = ""  # empty until a model server is available
+    llm_base_url: str = ""  # empty: stored answers are returned without the model
+    llm_timeout: float = 30  # seconds
     similarity_threshold: float = Field(0.72, ge=0, le=1)
 
 

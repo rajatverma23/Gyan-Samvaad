@@ -34,6 +34,8 @@ SOURCES = {
 }
 # The manuscript link of the Patanjali book: Haṭha-file entries that carry it belong to Patanjali
 PATANJALI_MANUSCRIPT = "2d6a454c-ee2c-4ee8-8093-e98e392ccb2e"
+# Some entries hold the old bot's apology instead of an answer. They are imported as inactive.
+NO_ANSWER = "I couldn't find relevant information for your question"
 
 
 def clean(value: str | None) -> str | None:
@@ -97,6 +99,7 @@ def read_records(data: Path, corrections: Path) -> list[dict]:
                     "page_number": reference.page,
                     "verse_number": reference.verse,
                     "reference_problem": reference.problem,
+                    "active": NO_ANSWER not in raw["Answer"],
                 }
     return list(records.values())
 
@@ -134,6 +137,8 @@ def import_entries(session: Session, records: list[dict]) -> Counter:
             counts["unchanged"] += 1
     if existing:
         counts["no longer in the files (kept)"] = len(existing)
+    if unanswered := sum(not record["active"] for record in records):
+        counts["without an answer in the files (not searched)"] = unanswered
     session.flush()
     return counts
 

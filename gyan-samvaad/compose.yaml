@@ -1,4 +1,4 @@
-# Database for local development. Deployment of the whole site comes later.
+# Database and model server for local development. Deployment of the whole site comes later.
 name: gyan-samvaad
 
 services:
@@ -18,6 +18,32 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
+
+  # The model that writes the answers. Not started by default: docker compose up -d llm
+  llm:
+    profiles: [llm]
+    image: ${LLM_IMAGE:-vllm/vllm-openai:v0.10.2}
+    command:
+      - --model=${LLM_MODEL:-openai/gpt-oss-20b}
+      - --gpu-memory-utilization=${LLM_GPU_MEMORY:-0.45} # share of one GPU
+      - --max-model-len=8192
+    environment:
+      HF_HOME: /hf
+      HF_HUB_OFFLINE: "1" # download the model first, see README.md
+      # The image asks for CUDA 12.8; a 550 driver (CUDA 12.4) runs it with this check off
+      NVIDIA_DISABLE_REQUIRE: "1"
+    volumes:
+      - ${HF_HOME:?set HF_HOME in .env}/hub:/hf/hub:ro # models only, not the Hugging Face token
+    ports:
+      - "127.0.0.1:8200:8000" # this machine only
+    ipc: host
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["${LLM_GPU:-0}"]
+              capabilities: [gpu]
 
 volumes:
   pgdata:

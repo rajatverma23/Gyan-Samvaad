@@ -1,13 +1,14 @@
 # Gyan Samvaad website
 
 Question and answer site for the yoga texts (Patañjali Yoga Sūtra and Haṭha Yoga Pradīpikā),
-in English and Hindi. So far it has the settings, the database, the import of the questions and a
-health check. There is no chat or web page yet.
+in English and Hindi. So far it has the database, the import of the questions and the chat API.
+There is no web page yet.
 
 ## Setup
 
-Needs Docker and Python 3.12, and about 10 GB of disk for the packages and the BGE-M3 model.
-Run from this folder.
+Needs Docker, Python 3.12 and about 15 GB of disk for the packages and the search model (about
+14 GB more for the answer model). The search model is gated: see [Embedding models](#embedding-models)
+first. Run from this folder.
 
 ```bash
 cp .env.example .env          # then set the database password and HF_HOME
@@ -35,18 +36,21 @@ changes: only new and changed data is written and embedded, entries edited by an
 and nothing is deleted.
 
 Entries from the Haṭha Yoga file with no book name and no reference are filed as **general**, under no
-book. Filling in their link in the sheet moves them to the Haṭha Yoga Pradīpikā. A missing or broken
+book. The 48 there now have no real answer, only the old bot's apology, so they are marked inactive
+and not searched. Filling in their link in the sheet moves them to the Haṭha Yoga Pradīpikā. A missing or broken
 link is noted in `qa_entries.reference_problem`.
 
 ## Embedding models
 
 Models are downloaded on first use into `HF_HOME`, and run on the CPU unless `EMBED_DEVICE=cuda`.
-On a shared server, `OMP_NUM_THREADS=16` in front of a command limits the CPU threads it uses.
+`EMBED_THREADS` limits the CPU threads used, for a shared server.
 
 | Model | Vector size | Access |
 |---|---|---|
-| `BAAI/bge-m3` (`EMBED_MODEL`, used for search) | 1024 | open |
-| `bharatgenai/Param2-Embedding-1.4B` | 2048 | accept its terms on Hugging Face, then `hf auth login` |
+| `bharatgenai/Param2-Embedding-1.4B` (used for search) | 2048 | accept its terms on Hugging Face, then `HF_HOME=... hf auth login` |
+| `BAAI/bge-m3` | 1024 | open |
+
+`EMBED_MODEL` chooses the one used for search. Run the import after changing it.
 
 Param2 runs Python code from its repository, so it is fixed to one revision in
 `backend/app/embeddings.py`. Read the new code before changing the revision.
@@ -67,9 +71,56 @@ from users to make the result more reliable.
 
 ```bash
 cd backend
-.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8100
+.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8100   # loads the search model, then answers
 curl http://127.0.0.1:8100/api/health
+curl http://127.0.0.1:8100/api/chat -H 'Content-Type: application/json' \
+  -d '{"question": "What is Yoga?", "language": "en"}'
 ```
+
+## Model server
+
+`openai/gpt-oss-20b` writes the answers. It runs with vLLM and needs one NVIDIA GPU with about 20 GB
+free. Without it (`LLM_BASE_URL` empty, or the server stopped) the API returns the stored answers.
+
+```bash
+# once: download the model (about 14 GB) into HF_HOME
+HF_HOME=/home/you/.cache/huggingface backend/.venv/bin/hf download openai/gpt-oss-20b \
+  --exclude "original/*" "metal/*"
+
+# set LLM_GPU in .env to a GPU with free memory (nvidia-smi), and LLM_BASE_URL=http://127.0.0.1:8200/v1
+docker compose up -d llm        # takes a few minutes
+docker compose logs -f llm
+docker compose stop llm         # frees the GPU
+```
+
+## Chat API
+
+`POST /api/chat`
+
+| Field | |
+|---|---|
+| `question` | up to 1000 characters |
+| `language` | `en` or `hi`: the language of the answer |
+| `input_mode` | `typed` (default) or `voice` |
+| `conversation_id` | from an earlier reply, to continue that chat; leave out to start one |
+
+The reply has `answer`, `answered`, `answer_source` (`model`, `stored` or `none`), `reference`
+(book, verse, page, link), `sanskrit`, `sanskrit_romanised`, `suggestion` (a question to ask next),
+`conversation_id` and `message_id`.
+
+How a question is answered:
+
+1. In an ongoing chat, the model first turns a follow-up ("how do I do it?") into a full question.
+2. The closest stored question is found. A numbered verse ("the 30th shloka", "बारहवाँ सूत्र") is
+   looked up by its number.
+3. Below `SIMILARITY_THRESHOLD` nothing is answered.
+4. The model writes the answer from that one entry, using its English and Hindi answers, or says
+   the entry is about something else, which also counts as nothing found. References, links and
+   Sanskrit come from the database, never from the model.
+5. The question, answer, score and timing are saved.
+
+The check in step 4 is not perfect: on test questions it caught 5 of 9 wrong matches and refused no
+right one. Without the model server, the stored answer of the closest entry is returned unchecked.
 
 ## Test
 

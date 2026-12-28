@@ -28,5 +28,6 @@ def get_engine() -> Engine:
 
 
 def get_session() -> Iterator[Session]:
-    with Session(get_engine()) as session:
+    # Objects stay readable after a commit, so a transaction need not stay open
+    with Session(get_engine(), expire_on_commit=False) as session:
         yield session

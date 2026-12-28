@@ -6,6 +6,7 @@ The model is loaded on first use, so the API and the tests do not load PyTorch j
 import hashlib
 import math
 import os
+import threading
 from dataclasses import dataclass
 
 from app.config import get_settings
@@ -37,6 +38,8 @@ def load_model(name: str, spec: ModelSpec):
     from sentence_transformers import SentenceTransformer
 
     device = settings.embed_device
+    if device == "cpu":
+        torch.set_num_threads(min(settings.embed_threads, os.cpu_count() or 1))
     return SentenceTransformer(
         name,
         device=device,
@@ -54,6 +57,7 @@ class Embedder:
         self.name = name
         self.spec = SPECS[name]
         self._model = model
+        self._lock = threading.Lock()  # one encode at a time: requests run in threads
 
     @property
     def model(self):
@@ -75,7 +79,9 @@ class Embedder:
 
     def _encode(self, texts: list[str], prompt_name: str | None) -> list[list[float]]:
         extra = {"prompt_name": prompt_name} if prompt_name else {}
-        vectors = [[float(x) for x in row] for row in self.model.encode(texts, normalize_embeddings=True, **extra)]
+        with self._lock:
+            encoded = self.model.encode(texts, normalize_embeddings=True, **extra)
+        vectors = [[float(x) for x in row] for row in encoded]
         if not all(math.isfinite(x) for row in vectors for x in row):
             raise ValueError(f"{self.name} returned a vector with invalid numbers")
         return vectors

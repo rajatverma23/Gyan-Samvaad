@@ -18,10 +18,12 @@ from app.db import get_engine
 from app.embeddings import Embedder
 from app.models import Embedding, Entry, Source
 from app.references import parse_reference
-from tools.compare_embeddings import best_threshold, nearest
+from app.search import nearest
+from tools.compare_embeddings import best_threshold
 
 BGE = "BAAI/bge-m3"
 PARAM = "bharatgenai/Param2-Embedding-1.4B"
+NO_ANSWER = "without an answer in the files (not searched)"
 LINK = "https://gyanbharatam.com/manuscript/view?id=9f06fbc7-3682-4966-8d7c-8fb86aaa0275"
 
 
@@ -109,7 +111,7 @@ def test_reference_parts():
 def test_import_files_every_entry(session, corrections):
     counts, made = importer.run(session, [fake(BGE), fake(PARAM)], corrections=corrections)
 
-    assert counts == Counter(added=233)
+    assert counts == Counter({"added": 233, NO_ANSWER: 48})
     assert made == {BGE: 465, PARAM: 465}
     assert per_book(session) == {"patanjali": 48, "hatha": 137, "general": 48}
     languages = session.execute(
@@ -123,6 +125,8 @@ def test_import_files_every_entry(session, corrections):
     spaced = entry(session, "hatha:1")
     assert spaced.reference_url == LINK and " 4966" in spaced.reference_raw  # the original is kept
     assert (spaced.page_number, spaced.verse_number) == ("7", "34")
+    inactive = session.scalars(select(Entry).where(Entry.active.is_(False))).all()
+    assert len(inactive) == 48 and {book(session, e) for e in inactive} == {"general"}
     moved = entry(session, "hatha:183")
     assert book(session, moved) == "patanjali" and moved.sanskrit is None and moved.page_number is None
 
@@ -145,7 +149,7 @@ def test_general_entry_moves_to_hatha_when_its_link_is_filled_in(session, correc
     moved = entry(session, "hatha:134")
     assert (book(session, moved), moved.page_number, moved.verse_number, moved.reference_problem) == (
         "hatha", "9", "2", None)
-    assert counts == Counter(updated=1, unchanged=232) and made == {BGE: 0}
+    assert counts == Counter({"updated": 1, "unchanged": 232, NO_ANSWER: 48}) and made == {BGE: 0}
 
 
 def test_second_run_changes_nothing(session, corrections):
@@ -153,7 +157,7 @@ def test_second_run_changes_nothing(session, corrections):
 
     counts, made = importer.run(session, [fake()], corrections=corrections)
 
-    assert counts == Counter(unchanged=233)
+    assert counts == Counter({"unchanged": 233, NO_ANSWER: 48})
     assert made == {BGE: 0}
 
 
@@ -164,7 +168,7 @@ def test_only_a_changed_question_is_embedded_again(session, corrections, data):
 
     counts, made = importer.run(session, [Embedder(BGE, model=model)], data, corrections)
 
-    assert counts == Counter(updated=1, unchanged=232) and made == {BGE: 1}
+    assert counts == Counter({"updated": 1, "unchanged": 232, NO_ANSWER: 48}) and made == {BGE: 1}
     assert [texts for texts, _ in model.calls] == [["What does yoga mean?"]]
 
 
@@ -226,7 +230,7 @@ def test_search_finds_the_closest_entry(session, corrections):
 
     (first, score), *_ = nearest(session, BGE, vector)
 
-    assert first == "patanjali:1" and score == pytest.approx(1)
+    assert first.external_id == "patanjali:1" and score == pytest.approx(1)
 
 
 def test_best_threshold_separates_right_from_wrong():

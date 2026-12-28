@@ -12,7 +12,7 @@ def test_defaults(monkeypatch):
     for name in ("EMBED_MODEL", "LLM_MODEL", "LLM_BASE_URL", "SIMILARITY_THRESHOLD"):
         monkeypatch.delenv(name, raising=False)
     settings = Settings(_env_file=None, database_url="postgresql+psycopg://x@localhost/x")
-    assert (settings.embed_model, settings.llm_model) == ("BAAI/bge-m3", "openai/gpt-oss-20b")
+    assert (settings.embed_model, settings.llm_model) == ("bharatgenai/Param2-Embedding-1.4B", "openai/gpt-oss-20b")
     assert settings.similarity_threshold == 0.72
 
 

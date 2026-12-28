@@ -13,13 +13,12 @@ import statistics
 import time
 from pathlib import Path
 
-from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.db import get_engine
 from app.embeddings import SPECS, Embedder
-from app.models import Embedding, Entry
+from app.search import nearest
 
 QUESTIONS = Path(__file__).with_name("compare_questions.csv")
 
@@ -27,20 +26,6 @@ QUESTIONS = Path(__file__).with_name("compare_questions.csv")
 def read_questions(path: Path) -> list[dict]:
     with open(path, encoding="utf-8-sig", newline="") as f:
         return [{**row, "expected": set(row["expected"].split())} for row in csv.DictReader(f)]
-
-
-def nearest(session: Session, model: str, vector: list[float], k: int = 3) -> list[tuple[str, float]]:
-    """The k closest entries as (external id, similarity), searching both languages."""
-    distance = func.min(Embedding.embedding.cosine_distance(vector))
-    rows = session.execute(
-        select(Entry.external_id, distance)
-        .join(Embedding, Embedding.entry_id == Entry.id)
-        .where(Embedding.model == model, Entry.active)
-        .group_by(Entry.id)
-        .order_by(distance, Entry.id)
-        .limit(k)
-    )
-    return [(external_id, 1 - d) for external_id, d in rows]
 
 
 def best_threshold(results: list[tuple[float, bool]]) -> tuple[float, int]:
@@ -64,7 +49,7 @@ def compare(session: Session, embedder: Embedder, questions: list[dict]) -> dict
         start = time.perf_counter()
         [vector] = embedder.embed_queries([q["question"]])
         seconds.append(time.perf_counter() - start)
-        top = nearest(session, embedder.name, vector)
+        top = [(entry.external_id, score) for entry, score in nearest(session, embedder.name, vector)]
         if not top:
             raise SystemExit(f"No vectors for {embedder.name}. Run: python -m app.importer --models {embedder.name}")
         found.append({**q, "top": top})

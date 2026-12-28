@@ -130,6 +130,7 @@ class Message(Base):
     language: Mapped[str] = mapped_column(Text)
     input_mode: Mapped[str] = mapped_column(Text, server_default="typed")
     question: Mapped[str] = mapped_column(Text)
+    search_question: Mapped[str | None] = mapped_column(Text)  # a follow-up as rewritten for search
     answer: Mapped[str] = mapped_column(Text)
     matched_entry_id: Mapped[int | None] = mapped_column(
         ForeignKey("qa_entries.id", ondelete="SET NULL"), index=True
