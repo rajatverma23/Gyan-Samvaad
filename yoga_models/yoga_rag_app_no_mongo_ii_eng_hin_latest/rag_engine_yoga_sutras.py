@@ -355,7 +355,7 @@ class YogaSutraRAGEngine:
             ref_parts.append(f"{verse_num_label} {verse_num}")
         
         ref_detail = f" ({', '.join(ref_parts)})" if ref_parts else ""
-        reference_line = f"{url}{ref_detail}"
+        reference_line = f" {url}{ref_detail}" if url else ref_detail
         
         # Build follow-up question
         follow_up = self._generate_follow_up_question(second_result, user_lang) if second_result else ""
