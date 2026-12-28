@@ -16,6 +16,7 @@ class Settings(BaseSettings):
 
     hf_home: Path = Path.home() / ".cache" / "huggingface"
     embed_model: str = "BAAI/bge-m3"
+    embed_device: str = "cpu"  # "cuda" to embed on a GPU
     llm_model: str = "openai/gpt-oss-20b"
     llm_base_url: str = ""  # empty until a model server is available
     similarity_threshold: float = Field(0.72, ge=0, le=1)

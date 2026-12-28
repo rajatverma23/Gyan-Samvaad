@@ -43,7 +43,7 @@ class User(Base):
 
 
 class Source(Base):
-    """A book."""
+    """A book, or "general" for entries that belong to none."""
 
     __tablename__ = "sources"
 
@@ -51,7 +51,7 @@ class Source(Base):
     code: Mapped[str] = mapped_column(Text, unique=True)  # 'patanjali', 'hatha'
     name_en: Mapped[str] = mapped_column(Text)
     name_hi: Mapped[str] = mapped_column(Text)
-    verse_label: Mapped[str] = mapped_column(Text)
+    verse_label: Mapped[str | None] = mapped_column(Text)  # none for 'general'
 
     __table_args__ = (CheckConstraint("verse_label IN ('sutra', 'shloka')", name="verse_label"),)
 
@@ -63,7 +63,7 @@ class Entry(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     source_id: Mapped[int] = mapped_column(ForeignKey("sources.id"))
-    external_id: Mapped[str | None] = mapped_column(Text)  # id in the source file; none if added by an admin
+    external_id: Mapped[str | None] = mapped_column(Text)  # file and id, e.g. "hatha:134"; none if added by an admin
     entry_type: Mapped[str] = mapped_column(Text, server_default="")
     question_en: Mapped[str] = mapped_column(Text)
     question_hi: Mapped[str | None] = mapped_column(Text)
@@ -95,7 +95,7 @@ class Embedding(Base):
     entry_id: Mapped[int] = mapped_column(ForeignKey("qa_entries.id", ondelete="CASCADE"))
     language: Mapped[str] = mapped_column(Text)
     model: Mapped[str] = mapped_column(Text)
-    text_hash: Mapped[str] = mapped_column(Text)  # to skip embedding unchanged text again
+    text_hash: Mapped[str] = mapped_column(Text)  # of the text and model revision, to skip unchanged ones
     embedding = mapped_column(Vector(), nullable=False)  # no fixed size: models differ
     created_at: Mapped[datetime] = created_at()
 
