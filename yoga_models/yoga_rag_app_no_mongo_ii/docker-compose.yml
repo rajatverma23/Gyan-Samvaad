@@ -1,0 +1,33 @@
+version: '3.8'
+
+services:
+  # Main Application Service (No MongoDB needed!)
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: yoga-rag-chatbot-no-mangoDB
+    ports:
+      - "8006:8006"
+    volumes:
+      - ./logs:/workspace/yoga_rag_app/logs
+      - ./data:/workspace/yoga_rag_app/data
+      - ./huggingface_cache:/root/.cache/huggingface
+    env_file:
+      - .env
+    environment:
+      - PYTHONUNBUFFERED=1
+    networks:
+      - host
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    restart: unless-stopped
+
+networks:
+  yoga-network:
+    driver: bridge

@@ -1,0 +1,24 @@
+# Secrets and logins
+.env
+.env.*
+!.env.example
+.wwebjs_auth/
+.wwebjs_cache/
+
+# Dependencies and junk
+venv/
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+*.log
+
+# Audio, including base64 copies
+audio/
+*.wav
+*.mp3
+*.ogg
+*_base64
+*base_64.txt
+Hin_F_Agri_000.txt
+Mar_F_Eng_Day11_018.txt
