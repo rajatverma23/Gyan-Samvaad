@@ -161,7 +161,9 @@ def main():
         print(f"  ✅ Retrieved {len(results)} entries")
         
         if results:
-            formatted = engine.format_yoga_response(results, "English")
+            top = results[0] if results[0]['similarity_score'] >= engine.SIM_THRESHOLD else None
+            second = results[1] if len(results) > 1 else None
+            formatted = engine.format_yoga_response(top, second, "English")
             print(f"  ✅ Response formatted successfully ({len(formatted)} chars)")
         
     except Exception as e:

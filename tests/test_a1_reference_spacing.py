@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+import numpy  # noqa: F401  (import before patch.dict, or it is dropped and reloaded)
 import pytest
 
 BACKEND = Path(__file__).resolve().parents[1] / "yoga_models" / "yoga_rag_app_no_mongo_ii_eng_hin_latest"

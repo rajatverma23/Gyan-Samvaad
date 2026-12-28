@@ -167,7 +167,8 @@ class YogaSutraRAGEngine:
             k_per_store: Number of results to retrieve from each store
         
         Returns:
-            List of filtered results with similarity scores above threshold
+            All results, highest score first. SIM_THRESHOLD is not applied here:
+            the caller checks it for the answer, and the follow-up may be below it.
             Each entry includes: source, score, and all yoga text fields
         """
         print(f"\n[Dual Yoga Text Retrieval]")
@@ -214,24 +215,14 @@ class YogaSutraRAGEngine:
                 
                 all_results.append(entry)
         
-        # Filter by threshold
-        filtered_results = [
-            r for r in all_results 
-            if r['similarity_score'] >= self.SIM_THRESHOLD
-        ]
+        # Sort by score (highest first)
+        all_results.sort(key=lambda x: x['similarity_score'], reverse=True)
         
         print(f"\n  → Total retrieved: {len(all_results)}")
-        print(f"  → After threshold ({self.SIM_THRESHOLD}): {len(filtered_results)}")
+        if all_results:
+            print(f"  → Top similarity: {all_results[0]['similarity_score']:.3f}")
         
-        if filtered_results:
-            print(f"  ✅ Found {len(filtered_results)} relevant entries")
-            # Sort by score (highest first)
-            filtered_results.sort(key=lambda x: x['similarity_score'], reverse=True)
-            print(f"  → Top similarity: {filtered_results[0]['similarity_score']:.3f}")
-        else:
-            print(f"  ⚠️  No results above threshold")
-        
-        return filtered_results
+        return all_results
     
     
     def _extract_reference_parts(self, reference: str) -> Tuple[str, str, str, str]:
@@ -466,7 +457,9 @@ def test_dual_retrieval():
         
         results = engine.retrieve_from_yoga_texts(query, k_per_store=2)
         
-        formatted = engine.format_yoga_response(results, "English")
+        top = results[0] if results and results[0]['similarity_score'] >= engine.SIM_THRESHOLD else None
+        second = results[1] if len(results) > 1 else None
+        formatted = engine.format_yoga_response(top, second, "English")
         
         print("\n[FORMATTED OUTPUT]")
         print(formatted)
