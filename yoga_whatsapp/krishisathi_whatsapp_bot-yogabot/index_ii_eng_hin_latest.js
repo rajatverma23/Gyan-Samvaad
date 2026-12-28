@@ -676,8 +676,13 @@ client.on('message', async message => {
     const langConfig = SUPPORTED_LANGUAGES[currentLang];
     const menuOptions = langConfig.menuOptions;
 
-    if (command === '1') {
-        await client.sendMessage(message.from, MAIN_MENU);
+    // Start New Session, as in the web UI: forget history and language. Choosing a
+    // language again creates the new session ID.
+    if (command === '1' || command === menuOptions.startNewSession.toLowerCase()) {
+        sessionMap.delete(senderId);
+        historyMap.delete(senderId);
+        languageMap.delete(senderId);
+        await showLanguageMenu(message);
         return;
     }
 
