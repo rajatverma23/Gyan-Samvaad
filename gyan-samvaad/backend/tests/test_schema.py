@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.db import get_engine
 from app.models import Conversation, Embedding, Entry, Feedback, Message, Source, User
 
-TABLES = {"users", "sources", "qa_entries", "qa_embeddings", "conversations", "messages", "feedback"}
+TABLES = {"users", "sources", "qa_entries", "qa_embeddings", "conversations", "messages", "feedback", "user_sessions"}
 
 
 @pytest.fixture

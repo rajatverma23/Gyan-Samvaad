@@ -6,10 +6,17 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
+from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, make_url, text
+from sqlalchemy.orm import Session
 
+from app import importer
+from app.auth import throttle
 from app.config import Settings, get_settings
 from app.db import get_engine
+from app.embeddings import Embedder
+from app.main import app, get_embedder
+from fakes import MODEL, FakeModel, FakeServer
 
 BACKEND = Path(__file__).resolve().parents[1]
 
@@ -57,3 +64,37 @@ def migrations(database_url, use_database):
     command.downgrade(config, "base")
     yield config
     command.downgrade(config, "base")
+
+
+@pytest.fixture
+def server():
+    fake = FakeServer()
+    yield fake
+    fake.server.shutdown()
+    fake.server.server_close()
+
+
+@pytest.fixture
+def embedder():
+    return Embedder(MODEL, model=FakeModel())
+
+
+@pytest.fixture
+def client(migrations, embedder, server, monkeypatch, tmp_path):
+    command.upgrade(migrations, "head")
+    monkeypatch.setenv("LLM_BASE_URL", server.url)
+    monkeypatch.setenv("LLM_MODEL", "openai/gpt-oss-20b")
+    monkeypatch.setenv("SIMILARITY_THRESHOLD", "0.72")
+    get_settings.cache_clear()
+    corrections = tmp_path / "fixes.csv"
+    link = "https://gyanbharatam.com/manuscript/view?id=9f06fbc7-3682-4966-8d7c-8fb86aaa0275"
+    corrections.write_text(
+        "id,corrected_link,corrected_page,corrected_shloka\n" + "".join(f"{i},{link},,\n" for i in range(1, 134)),
+        encoding="utf-8",
+    )
+    with Session(get_engine()) as session:
+        importer.run(session, [embedder], corrections=corrections)
+    app.dependency_overrides[get_embedder] = lambda: embedder
+    throttle.clear()
+    yield TestClient(app)
+    app.dependency_overrides.clear()

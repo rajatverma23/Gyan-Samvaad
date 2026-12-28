@@ -1,8 +1,8 @@
 # Gyan Samvaad website
 
 Question and answer site for the yoga texts (Patañjali Yoga Sūtra and Haṭha Yoga Pradīpikā),
-in English and Hindi. So far it has the database, the import of the questions, the chat API and
-the chat page. Accounts, ratings, the admin page and voice are still to come.
+in English and Hindi. So far it has the database, the import of the questions, the chat API, the
+chat page, accounts and chat history. Ratings, the admin page, voice and deployment are still to come.
 
 ## Setup
 
@@ -91,7 +91,8 @@ curl http://127.0.0.1:8100/api/chat -H 'Content-Type: application/json' \
 
 `frontend/` is a React app built with Vite. It has English and Hindi, light and dark themes, and fits
 phones. Each answer shows its Sanskrit verse and reference. Fonts are bundled, so the page loads
-nothing from other sites. A chat is kept until the browser tab is closed.
+nothing from other sites. The chat on screen stays until the tab is closed; past chats are under
+History.
 
 ```bash
 cd frontend
@@ -100,6 +101,33 @@ npm run build    # after a change, for the API to serve
 ```
 
 The page's wording and example questions are in `frontend/src/strings.js`.
+
+## Accounts and history
+
+Nobody has to sign in.
+
+- **Guests** are created at their first question and remembered by a cookie for 30 days after their
+  last visit (`SESSION_DAYS`). They can see and delete their own history.
+- **Accounts** are an email address and a password of 8 characters or more. History follows the
+  account to any device.
+- **Guest chats at sign-in:** if the browser has guest questions, the page asks whether to add them to
+  the account, both when signing in and when creating one. Nothing is chosen beforehand. Chats left
+  with the guest show again after signing out.
+- **Deleting** one chat or all of them removes them from history. The text is kept, linked to nobody.
+- **Deleting the account** needs the password. It removes the email address and password, and unlinks
+  the chats in the same way.
+
+There is no mail server, so a forgotten password cannot be reset by email. An administrator sets a
+new one:
+
+```bash
+cd backend && .venv/bin/python -m app.accounts set-password someone@example.org
+```
+
+Passwords are stored as argon2 hashes and session tokens as hashes. The cookies are `HttpOnly` and
+`SameSite=Lax`, and requests that change something are refused if they come from another website.
+Five wrong passwords for an email from one address block it for 15 minutes; this count is kept in the
+server's memory. Set `COOKIE_SECURE=true` once the site is served over HTTPS.
 
 ## Model server
 
@@ -128,6 +156,9 @@ docker compose stop llm         # frees the GPU
 | `input_mode` | `typed` (default) or `voice` |
 | `conversation_id` | from an earlier reply, to continue that chat; leave out to start one |
 
+A chat can be continued only by the guest or account that started it; anyone else gets 404. The first
+question without a cookie creates a guest and sets one.
+
 The reply has `answer`, `answered`, `answer_source` (`model`, `stored` or `none`), `reference`
 (book, verse, page, link), `sanskrit`, `sanskrit_romanised`, `suggestion` (a question to ask next),
 `conversation_id` and `message_id`.
@@ -147,6 +178,18 @@ How a question is answered:
 The check in step 4 is not perfect: on test questions it caught 5 of 9 wrong matches and refused no
 right one. Without the model server, the stored answer of the closest entry is returned unchecked.
 
+## Account and history API
+
+| Request | |
+|---|---|
+| `GET /api/me` | who this browser is: `signed_in`, `email`, `guest_questions` |
+| `POST /api/auth/register`, `POST /api/auth/login` | `email`, `password`, and `keep_guest_chats` (required when there are guest chats) |
+| `POST /api/auth/logout` | sign out |
+| `DELETE /api/account` | `password`; delete the account |
+| `GET /api/conversations` | past chats, newest first |
+| `GET /api/conversations/{id}` | one chat with its replies |
+| `DELETE /api/conversations/{id}`, `DELETE /api/conversations` | delete one chat, or all |
+
 ## Test
 
 The database must be running. Tests create and use `gyan_test`, not `gyan`.
@@ -161,6 +204,7 @@ cd frontend && npm test
 | Table | Holds |
 |---|---|
 | `users` | accounts and guests (`guest`, `user`, `admin`) |
+| `user_sessions` | who is signed in: a hash of each token and when it expires |
 | `sources` | the books |
 | `qa_entries` | stored questions and answers with their references |
 | `qa_embeddings` | one vector per entry, language and embedding model |
@@ -169,8 +213,8 @@ cd frontend && npm test
 | `feedback` | thumbs up or down, with an optional comment |
 
 Conversations are saved to improve the answers. **Deleting history does not erase the messages:** it
-removes the link between them and the account, so they no longer appear to the user. The site's
-notice to users has to say this.
+removes the link between them and the person, so they no longer appear to the user. The page says so
+under the question box and before each deletion.
 
 The tables are defined in `backend/app/models.py`. After changing them, add a migration with
 `.venv/bin/alembic revision --autogenerate -m "what changed"` and review the file.

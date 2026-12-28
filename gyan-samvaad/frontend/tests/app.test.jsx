@@ -22,16 +22,20 @@ const REPLY = {
 }
 
 let replies // each: fields of a reply, an HTTP status, or a promise
-const sent = () => fetch.mock.calls.map(([, options]) => JSON.parse(options.body))
+let me
+const chatCalls = () => fetch.mock.calls.filter(([url]) => url === '/api/chat')
+const sent = () => chatCalls().map(([, options]) => JSON.parse(options.body))
 
 beforeEach(() => {
   localStorage.clear()
   sessionStorage.clear()
   document.documentElement.dataset.theme = 'light'
   replies = []
+  me = { signed_in: false, email: null, guest_questions: 0 }
   vi.stubGlobal(
     'fetch',
-    vi.fn(async () => {
+    vi.fn(async (url) => {
+      if (url === '/api/me') return { ok: true, status: 200, json: async () => me }
       const next = await (replies.shift() ?? {})
       if (typeof next === 'number') return { ok: false, status: next }
       return { ok: true, status: 200, json: async () => ({ ...REPLY, ...next }) }

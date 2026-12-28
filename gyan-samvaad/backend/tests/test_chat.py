@@ -1,103 +1,21 @@
 """The chat API, with a stand-in embedding model and a fake model server."""
 
-import hashlib
-import json
-import threading
 import uuid
 from datetime import datetime, timezone
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
-from alembic import command
-from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import importer
 from app.chat import NOTHING_FOUND
 from app.config import get_settings
 from app.db import get_engine
-from app.embeddings import Embedder
-from app.main import app, get_embedder
 from app.models import Conversation, Entry, Message, Source
 from app.search import nearest
 
-MODEL = "bharatgenai/Param2-Embedding-1.4B"
+from fakes import MODEL
+
 SHAVASANA = "How to do Shavasana?"
-
-
-class FakeModel:
-    """The same text gets the same vector; different texts get unrelated ones."""
-
-    def __init__(self):
-        self.same_as = {}  # text: another text it should be found as
-
-    def encode(self, texts, **options):
-        return [[b - 127.5 for b in hashlib.sha512(self.same_as.get(t, t).encode()).digest()] for t in texts]
-
-
-class FakeServer:
-    """Answers like an OpenAI-style server and records what it was asked."""
-
-    def __init__(self):
-        self.requests = []
-        self.replies = []  # each: text, or a full choice, or an HTTP status
-        fake = self
-
-        class Handler(BaseHTTPRequestHandler):
-            def do_POST(self):
-                fake.requests.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
-                reply = fake.replies.pop(0) if fake.replies else "The model's answer."
-                if isinstance(reply, int):
-                    self.send_error(reply)
-                    return
-                choice = reply if isinstance(reply, dict) else {"message": {"content": reply}}
-                body = json.dumps({"choices": [choice]}).encode()
-                self.send_response(200)
-                self.send_header("Content-Type", "application/json")
-                self.send_header("Content-Length", str(len(body)))
-                self.end_headers()
-                self.wfile.write(body)
-
-            def log_message(self, *args):
-                pass
-
-        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        self.url = f"http://127.0.0.1:{self.server.server_port}/v1"
-        threading.Thread(target=self.server.serve_forever, daemon=True).start()
-
-
-@pytest.fixture
-def server():
-    fake = FakeServer()
-    yield fake
-    fake.server.shutdown()
-    fake.server.server_close()
-
-
-@pytest.fixture
-def embedder():
-    return Embedder(MODEL, model=FakeModel())
-
-
-@pytest.fixture
-def client(migrations, embedder, server, monkeypatch, tmp_path):
-    command.upgrade(migrations, "head")
-    monkeypatch.setenv("LLM_BASE_URL", server.url)
-    monkeypatch.setenv("LLM_MODEL", "openai/gpt-oss-20b")
-    monkeypatch.setenv("SIMILARITY_THRESHOLD", "0.72")
-    get_settings.cache_clear()
-    corrections = tmp_path / "fixes.csv"
-    link = "https://gyanbharatam.com/manuscript/view?id=9f06fbc7-3682-4966-8d7c-8fb86aaa0275"
-    corrections.write_text(
-        "id,corrected_link,corrected_page,corrected_shloka\n" + "".join(f"{i},{link},,\n" for i in range(1, 134)),
-        encoding="utf-8",
-    )
-    with Session(get_engine()) as session:
-        importer.run(session, [embedder], corrections=corrections)
-    app.dependency_overrides[get_embedder] = lambda: embedder
-    yield TestClient(app)
-    app.dependency_overrides.clear()
 
 
 def ask(client, question, language="en", **more):
@@ -339,7 +257,8 @@ def test_unknown_or_deleted_conversation(client):
     assert status(str(uuid.uuid4())) == 404
     conversation_id = ask(client, SHAVASANA)["conversation_id"]
     with Session(get_engine()) as session:
-        session.get(Conversation, uuid.UUID(conversation_id)).deleted_at = datetime.now(timezone.utc)
+        conversation = session.get(Conversation, uuid.UUID(conversation_id))
+        conversation.user_id, conversation.deleted_at = None, datetime.now(timezone.utc)
         session.commit()
     assert status(conversation_id) == 404
 

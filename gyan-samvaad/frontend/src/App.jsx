@@ -1,13 +1,17 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import AccountDialog from './AccountDialog.jsx'
 import Answer from './Answer.jsx'
-import { askQuestion } from './api.js'
+import { askQuestion, getMe } from './api.js'
 import Composer from './Composer.jsx'
+import HistoryPanel from './HistoryPanel.jsx'
 import { load, save } from './storage.js'
 import { STRINGS } from './strings.js'
 
 const LANGUAGES = { en: 'English', hi: 'हिन्दी' }
 const SLOW_AFTER_MS = 4000
-const EMPTY_CHAT = { conversationId: null, messages: [] }
+// owner: the account the chat on screen belongs to, null for a guest's
+const EMPTY_CHAT = { conversationId: null, messages: [], owner: null }
+const NOBODY = { signed_in: false, email: null, guest_questions: 0 }
 
 function browserLanguage() {
   return navigator.language?.startsWith('hi') ? 'hi' : 'en'
@@ -42,6 +46,8 @@ export default function App() {
   const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || 'light')
   const [chat, setChat] = useState(savedChat)
   const [draft, setDraft] = useState('')
+  const [me, setMe] = useState(null) // not known until the server says
+  const [panel, setPanel] = useState(null) // 'history', 'account' or none
   const chatNumber = useRef(0) // answers that arrive after "New chat" are dropped
   const nextId = useRef(Date.now())
   const lastQuestion = useRef(null)
@@ -61,6 +67,23 @@ export default function App() {
 
   useEffect(() => save('sessionStorage', 'chat', chat), [chat])
 
+  const refreshMe = useCallback(async () => {
+    try {
+      setMe(await getMe())
+    } catch {
+      // the chat still works; the next answer asks again
+    }
+  }, [])
+
+  useEffect(() => {
+    refreshMe()
+  }, [refreshMe])
+
+  // An account's chat must not stay on screen once that account is signed out (shared computers)
+  useEffect(() => {
+    if (me && chat.owner && chat.owner !== me.email) newChat()
+  }, [me, chat.owner])
+
   // Show each new question at the top, so its answer is read from the start
   useEffect(() => {
     lastQuestion.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' })
@@ -71,6 +94,7 @@ export default function App() {
     const update = (change, conversationId) =>
       number === chatNumber.current &&
       setChat((old) => ({
+        ...old,
         conversationId: conversationId ?? old.conversationId,
         messages: old.messages.map((m) => (m.id === id ? { ...m, ...change } : m)),
       }))
@@ -80,6 +104,7 @@ export default function App() {
     } catch {
       update({ pending: false, failed: true })
     }
+    refreshMe() // the count of guest questions, or a sign-in that has run out
   }
 
   function ask(question, asked = language) {
@@ -87,6 +112,7 @@ export default function App() {
     const id = ++nextId.current
     setChat((old) => ({
       ...old,
+      owner: me?.email ?? null,
       messages: [...old.messages, { id, question, language: asked, pending: true }],
     }))
     send(id, question, asked)
@@ -105,6 +131,36 @@ export default function App() {
     chatNumber.current += 1
     setChat(EMPTY_CHAT)
     setDraft('')
+  }
+
+  function showChat({ id, messages: past }) {
+    chatNumber.current += 1
+    setChat({
+      conversationId: id,
+      owner: me?.email ?? null,
+      messages: past.map((m) => ({ id: ++nextId.current, question: m.question, language: m.language, reply: m.reply })),
+    })
+    setPanel(null)
+  }
+
+  function deleted(conversationId) {
+    if (conversationId === null || conversationId === chat.conversationId) newChat()
+    refreshMe()
+  }
+
+  function signedIn(next, keptGuestChats) {
+    // The chat on screen was the guest's: it stays only if it was moved to the account
+    if (keptGuestChats) setChat((old) => ({ ...old, owner: next.email }))
+    else newChat()
+    setMe(next)
+    setPanel(null)
+  }
+
+  function signedOut() {
+    newChat()
+    setMe(NOBODY)
+    setPanel(null)
+    refreshMe()
   }
 
   function chooseTheme() {
@@ -143,6 +199,22 @@ export default function App() {
           <button type="button" className="icon" onClick={newChat} disabled={!messages.length} aria-label={t.newChat} title={t.newChat}>
             ＋
           </button>
+          <button type="button" className="icon" onClick={() => setPanel('history')} aria-label={t.history} title={t.history}>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2" />
+            </svg>
+          </button>
+          {me && (
+            <button
+              type="button"
+              className={`account${me.signed_in ? ' signed-in' : ''}`}
+              onClick={() => setPanel('account')}
+              aria-label={me.signed_in ? `${t.account}: ${me.email}` : t.signIn}
+              title={me.signed_in ? me.email : t.signIn}
+            >
+              {me.signed_in ? me.email[0].toUpperCase() : t.signIn}
+            </button>
+          )}
         </div>
       </header>
 
@@ -203,6 +275,27 @@ export default function App() {
         />
         <p className="notice">{t.notice}</p>
       </footer>
+
+      {panel === 'history' && (
+        <HistoryPanel
+          t={t}
+          language={language}
+          signedIn={Boolean(me?.signed_in)}
+          onOpen={showChat}
+          onDeleted={deleted}
+          onClose={() => setPanel(null)}
+        />
+      )}
+      {panel === 'account' && me && (
+        <AccountDialog
+          t={t}
+          me={me}
+          onSignedIn={signedIn}
+          onSignedOut={signedOut}
+          onGuestCountStale={refreshMe}
+          onClose={() => setPanel(null)}
+        />
+      )}
     </div>
   )
 }

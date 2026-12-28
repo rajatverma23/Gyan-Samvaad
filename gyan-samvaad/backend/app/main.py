@@ -5,19 +5,25 @@ from contextlib import asynccontextmanager
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Literal
+from urllib.parse import urlsplit
 
-from fastapi import Depends, FastAPI, HTTPException, Response
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, StringConstraints
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.chat import Reply, UnknownConversation, ask
+from app import accounts, history
+from app.auth import GUEST_COOKIE, Visitor, get_visitor, start_session
+from app.chat import UnknownConversation, ask
 from app.config import Settings, get_settings
 from app.db import get_engine, get_session
 from app.embeddings import Embedder
 from app.llm import LLM
+from app.models import User
+from app.replies import ChatResponse, to_response
 
 WEB_PAGE = Path(__file__).resolve().parents[2] / "frontend" / "dist"  # made by "npm run build"
 
@@ -41,6 +47,21 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Gyan Samvaad", lifespan=lifespan)
+app.include_router(accounts.router)
+app.include_router(history.router)
+
+
+@app.middleware("http")
+async def protect_api(request: Request, call_next):
+    """Refuse changes asked for by other websites, and keep answers out of caches."""
+    origin = request.headers.get("origin")
+    if request.method not in ("GET", "HEAD", "OPTIONS") and origin is not None:
+        if urlsplit(origin).netloc != request.headers.get("host"):
+            return JSONResponse({"detail": "Cross-site request refused"}, status_code=403)
+    response = await call_next(request)
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @app.get("/api/health")
@@ -66,61 +87,28 @@ class ChatRequest(BaseModel):
     conversation_id: uuid.UUID | None = None  # empty starts a new conversation
 
 
-class Reference(BaseModel):
-    book: str
-    verse_label: str | None  # "sutra" or "shloka"
-    verse: str | None
-    page: str | None
-    link: str | None
-
-
-class ChatResponse(BaseModel):
-    conversation_id: uuid.UUID
-    message_id: int
-    answer: str
-    answered: bool
-    answer_source: Literal["model", "stored", "none"]
-    reference: Reference | None
-    sanskrit: str | None
-    sanskrit_romanised: str | None
-    suggestion: str | None  # a question the user might ask next
-
-
-def to_response(reply: Reply, language: str) -> ChatResponse:
-    message, entry, source = reply.message, reply.entry, reply.source
-    reference = None
-    if entry and source.code != "general":
-        reference = Reference(
-            book=source.name_hi if language == "hi" else source.name_en,
-            verse_label=source.verse_label,
-            verse=entry.verse_number,
-            page=entry.page_number,
-            link=None if entry.reference_problem else entry.reference_url,
-        )
-    return ChatResponse(
-        conversation_id=message.conversation_id,
-        message_id=message.id,
-        answer=message.answer,
-        answered=message.answer_source != "none",
-        answer_source=message.answer_source,
-        reference=reference,
-        sanskrit=entry.sanskrit if entry else None,
-        sanskrit_romanised=entry.sanskrit_romanised if entry else None,
-        suggestion=reply.suggestion,
-    )
-
-
 @app.post("/api/chat", response_model=ChatResponse)
 def chat(
     request: ChatRequest,
+    response: Response,
+    visitor: Visitor = Depends(get_visitor),
     session: Session = Depends(get_session),
     embedder: Embedder = Depends(get_embedder),
     llm: LLM | None = Depends(get_llm),
     settings: Settings = Depends(get_settings),
 ):
+    user = visitor.user
+    if user is None:
+        if request.conversation_id:  # nobody's browser has a conversation without being known
+            raise HTTPException(404, "Unknown conversation")
+        user = User()  # a guest, from the first question on
+        session.add(user)
+        session.flush()
+        start_session(session, user, response, GUEST_COOKIE, settings)
+        session.commit()
     try:
         reply = ask(session, embedder, llm, settings, request.question, request.language,
-                    request.input_mode, request.conversation_id)
+                    request.input_mode, request.conversation_id, user.id)
     except UnknownConversation:
         raise HTTPException(404, "Unknown conversation") from None
     return to_response(reply, request.language)

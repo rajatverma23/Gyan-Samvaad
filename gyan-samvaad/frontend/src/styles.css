@@ -135,28 +135,234 @@ h1 {
   margin-inline-start: auto;
 }
 
-.languages {
+.languages,
+.tabs {
   display: flex;
   border: 1px solid var(--line);
   border-radius: 999px;
   padding: 2px;
 }
 
-.languages button {
+.languages button,
+.tabs button {
   border: 0;
   padding: 0.2rem 0.75rem;
   font-size: 0.85rem;
 }
 
-.languages button[aria-pressed='true'] {
+.languages button[aria-pressed='true'],
+.tabs button[aria-pressed='true'] {
   background: var(--accent);
   color: var(--accent-ink);
 }
 
 .icon {
+  flex: none;
+  display: grid;
+  place-items: center;
   width: 2.25rem;
   height: 2.25rem;
   line-height: 1;
+}
+
+.account {
+  height: 2.25rem;
+  padding-inline: 0.8rem;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.account.signed-in {
+  width: 2.25rem;
+  padding: 0;
+  font-weight: 600;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.modal {
+  margin: auto;
+  width: min(100% - 2rem, 24rem);
+  max-height: min(100dvh - 2rem, 40rem);
+  padding: 0;
+  overflow-y: auto;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+}
+
+.modal::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+
+/* History slides in as a column at the side */
+.drawer {
+  margin: 0 0 0 auto;
+  width: min(100%, 22rem);
+  height: 100dvh;
+  max-height: none;
+  border-width: 0 0 0 1px;
+  border-radius: 0;
+}
+
+.modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1rem 1.1rem 1.25rem;
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.modal h2 {
+  font-size: 1.1rem;
+}
+
+.hint,
+.form small {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.form,
+.form label,
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.form label {
+  gap: 0.25rem;
+  font-size: 0.9rem;
+}
+
+.tabs {
+  align-self: flex-start;
+}
+
+input[type='email'],
+input[type='password'] {
+  font: inherit;
+  color: inherit;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+}
+
+fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+}
+
+legend {
+  padding-inline: 0.3rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.form .choice {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+input[type='radio'] {
+  accent-color: var(--accent);
+}
+
+.primary,
+.danger,
+.quiet,
+.confirm button {
+  padding: 0.45rem 1.1rem;
+}
+
+.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.danger {
+  border-color: var(--error);
+  color: var(--error);
+  font-weight: 600;
+}
+
+.quiet {
+  align-self: flex-start;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.confirm {
+  gap: 0.6rem;
+  padding: 0.75rem;
+  border: 1px solid var(--error);
+  border-radius: 0.6rem;
+  font-size: 0.88rem;
+}
+
+.confirm > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.chats {
+  list-style: none;
+}
+
+.chats li {
+  padding-block: 0.35rem;
+  border-block-end: 1px solid var(--line);
+}
+
+.chat-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.chat-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0.25rem 0;
+  text-align: start;
+  border: 0;
+  border-radius: 0.4rem;
+}
+
+.chat-title span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-title small {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.chat-row .icon {
+  border: 0;
 }
 
 main {
@@ -411,6 +617,14 @@ textarea:focus-visible {
 
   .question {
     max-width: 92%;
+  }
+
+  .controls {
+    gap: 0.25rem;
+  }
+
+  .languages button {
+    padding-inline: 0.55rem;
   }
 }
 

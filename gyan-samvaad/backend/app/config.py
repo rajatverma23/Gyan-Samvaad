@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     llm_timeout: float = 30  # seconds
     similarity_threshold: float = Field(0.72, ge=0, le=1)
 
+    session_days: int = Field(30, ge=1)  # how long a sign-in or guest lasts after the last visit
+    cookie_secure: bool = False  # true once the site is served over HTTPS
+
 
 @lru_cache
 def get_settings() -> Settings:

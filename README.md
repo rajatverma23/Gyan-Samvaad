@@ -10,7 +10,7 @@ web UI and backends.
 
 | Folder | Holds |
 |---|---|
-| [`gyan-samvaad/`](gyan-samvaad/README.md) | **the new website** (in progress): chat page, chat API, database, data import |
+| [`gyan-samvaad/`](gyan-samvaad/README.md) | **the new website** (in progress): chat page, accounts and history, chat API, database, data import |
 | [`yoga_models/yoga_rag_app_no_mongo_ii_eng_hin_latest/`](yoga_models/yoga_rag_app_no_mongo_ii_eng_hin_latest/README.md) | the backend in use now, and the question data |
 | [`yoga_whatsapp/krishisathi_whatsapp_bot-yogabot/`](yoga_whatsapp/krishisathi_whatsapp_bot-yogabot/README.md) | the WhatsApp bot |
 | [`yoga-bot-web/`](yoga-bot-web/README.md) | the earlier web UI |

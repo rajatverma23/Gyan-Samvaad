@@ -42,6 +42,18 @@ class User(Base):
     )
 
 
+class UserSession(Base):
+    """A signed-in browser, or a guest's. Only a hash of the token in its cookie is stored."""
+
+    __tablename__ = "user_sessions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    token_hash: Mapped[str] = mapped_column(Text, unique=True)
+    created_at: Mapped[datetime] = created_at()
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class Source(Base):
     """A book, or "general" for entries that belong to none."""
 

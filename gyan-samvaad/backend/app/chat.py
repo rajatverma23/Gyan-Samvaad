@@ -106,12 +106,14 @@ def ask(
     language: str,
     input_mode: str = "typed",
     conversation_id: uuid.UUID | None = None,
+    user_id: int | None = None,
 ) -> Reply:
+    """`user_id` is who is asking: only they may continue their conversation."""
     started = time.perf_counter()
     history = []
     if conversation_id:
         conversation = session.get(Conversation, conversation_id)
-        if conversation is None or conversation.deleted_at:
+        if conversation is None or conversation.deleted_at or conversation.user_id != user_id:
             raise UnknownConversation
         history = list(session.scalars(
             select(Message).where(Message.conversation_id == conversation_id)
@@ -152,7 +154,7 @@ def ask(
     suggested = suggestion_for(found, language, [question, searched or ""])
 
     if conversation_id is None:
-        conversation = Conversation()
+        conversation = Conversation(user_id=user_id)
         session.add(conversation)
         session.flush()
         conversation_id = conversation.id
