@@ -7,6 +7,19 @@ npm install
 WEB_PASSWORD='choose a long password' npm start
 ```
 
+## Who the bot answers
+
+By default the bot answers everyone. To limit it, set `ALLOWED_SENDERS` to phone numbers with
+country code, separated by commas or new lines (`+`, spaces and `@c.us` are optional). Others get
+no reply. If it is set but empty, nobody is answered.
+
+```bash
+ALLOWED_SENDERS="$(cat allowed_senders.txt)" npm start   # one number per line; not in git
+```
+
+WhatsApp sometimes identifies a sender by an `...@lid` ID instead of a number. The log shows the
+ID of each blocked message; add it to the list.
+
 ## Web page (port 3333)
 
 `http://127.0.0.1:3333/whatsapp/` shows the WhatsApp login QR code and the bot's replies.

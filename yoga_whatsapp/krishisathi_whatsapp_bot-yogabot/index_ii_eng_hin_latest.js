@@ -385,25 +385,14 @@ const SUPPORTED_LANGUAGES = {
     }
 };
 
-// List of allowed sender IDs (include the WhatsApp suffix)
-const ALLOWED_SENDERS = [
-    '916393266647@c.us',
-    '918292353893@c.us',
-    '918454992911@c.us',
-    '919381847160@c.us',
-    '918454991618@c.us',
-    '918058279067@c.us',
-    '917387710353@c.us',
-    '919923423577@c.us',
-    '919619847728@c.us',
-    '918104788760@c.us',
-    '916377967485@c.us',
-    '918581816866@c.us',
-    '918587059090@c.us',
-    '918210599514@c.us',
-    '919765495056@c.us',
-    '919619952004@c.us'
-];
+// Who the bot answers: phone numbers or sender IDs, separated by commas or new lines.
+// Not set: everyone. Set (even to nothing): only those listed.
+const ALLOWED_SENDERS = process.env.ALLOWED_SENDERS === undefined ? null : new Set(
+    process.env.ALLOWED_SENDERS.split(/[,\n]/)
+        .map(entry => entry.replace(/[\s+()-]/g, ''))
+        .filter(Boolean)
+        .map(entry => (entry.includes('@') ? entry : `${entry}@c.us`))
+);
 
 // For ubuntu System
 const client = new Client({
@@ -582,82 +571,14 @@ client.on('message', async message => {
     const chat = await message.getChat();
     if (chat.isGroup) return;
 
-    const userMessage = message.body.trim();
-    const command = userMessage.toLowerCase();
-    let currentLang = languageMap.get(senderId);
-
-    // Special case for testing message
-    if (userMessage.toLowerCase() === 'testing') {
-        const testResponse = 'Here are some good varieties of onion seeds available near Pune:\n\n1. **Small onion seeds for farming, High germination rate (100 seeds)**\n   - Price: ₹140\n   - [Product Link](https://www.google.co.in/shopping/product/1?gl=in&prds=pid:10376731176755645053)\n   - ![Thumbnail](https://serpapi.com/searches/682b00f8e3e1765d0320e5b7/images/7d3b2c9c1433060cb09ffb208d44fb3b9a32e76428e555b06c903dff3e91905a.webp)\n\n2. **Sbgarden Onion Seeds Pyaaj Beej**\n   - Price: ₹149\n   - [Product Link](https://www.google.co.in/shopping/product/1?gl=in&prds=pid:8787756527706170718)\n   - ![Thumbnail](https://serpapi.com/searches/682b00f8e3e1765d0320e5b7/images/7d3b2c9c1433060cb09ffb208d44fb3b33a5a110c9577a00319e1be5c8d772c7.webp)\n\n3. **Onion Seeds**\n   - Price: ₹80\n   - [Product Link](https://www.google.co.in/shopping/product/1?gl=in&prds=pid:383730097993840986)\n   - ![Thumbnail](https://serpapi.com/searches/682b00f8e3e1765d0320e5b7/images/7d3b2c9c1433060cb09ffb208d44fb3b0b12b5488ec4cec567e5de2e2c1fe226.webp)\n\nWould you like more information on these options or assistance with something else?';
-
-        // Extract product information using regex
-        const productRegex = /\*\*(.*?)\*\*\n\s*-\s*Price:\s*₹(\d+)\n\s*-\s*\[Product Link\]\((.*?)\)\n\s*-\s*!\[Thumbnail\]\((.*?)\)/g;
-        const products = [];
-        let match;
-
-        while ((match = productRegex.exec(testResponse)) !== null) {
-            products.push({
-                name: match[1],
-                price: match[2],
-                link: match[3],
-                imageUrl: match[4]
-            });
-        }
-
-        // Send text introduction
-        const introText = "Here are some good varieties of onion seeds available near Pune:\n\n";
-        await client.sendMessage(message.from, introText);
-
-        // Send each product as an image with caption
-        for (const product of products) {
-            try {
-                // Download image
-                const response = await fetch(product.imageUrl);
-                const imageBuffer = await response.buffer();
-
-                // Create media object with proper mime type and base64 data
-                const media = new MessageMedia(
-                    'image/jpeg',
-                    imageBuffer.toString('base64'),
-                    'product.jpg'
-                );
-
-                // Create caption with product info
-                const caption = `*${product.name}*\nPrice: ₹${product.price}\n${product.link}`;
-
-                // Send image with caption
-                await client.sendMessage(message.from, media, { caption });
-            } catch (error) {
-                console.error('Error sending product image:', error);
-                // Fallback to text-only if image fails
-                await client.sendMessage(message.from, `*${product.name}*\nPrice: ₹${product.price}\n${product.link}`);
-            }
-        }
-
-        // Send closing message
-        const closingText = "\nWould you like more information on these options or assistance with something else?\n\n👉 Type *M* for Main Menu";
-        await client.sendMessage(message.from, closingText);
-
-        // Save to history
-        const history = historyMap.get(senderId) || [];
-        history.push({ user: userMessage, bot: testResponse });
-        historyMap.set(senderId, history);
-
-        // Emit bot response
-        io.emit('message', {
-            from: 'bot',
-            text: testResponse,
-            timestamp: new Date().toISOString()
-        });
-
+    if (ALLOWED_SENDERS && !ALLOWED_SENDERS.has(senderId)) {
+        console.log(`🚫 Blocked message from unauthorized sender: ${senderId}`);
         return;
     }
 
-    // ❌ Uncomment to enable whitelist
-    // if (!ALLOWED_SENDERS.includes(senderId)) {
-    //     console.log(`🚫 Blocked message from unauthorized sender: ${senderId}`);
-    //     return;
-    // }
+    const userMessage = message.body.trim();
+    const command = userMessage.toLowerCase();
+    let currentLang = languageMap.get(senderId);
 
     // === NEW: Speed control command ===
     // Log metadata
@@ -1722,4 +1643,7 @@ io.on('connection', (socket) => {
 server.listen(3333, WEB_HOST, () => {
     console.log(`🚀 Server running on http://${WEB_HOST}:3333/whatsapp/`);
     if (!WEB_PASSWORD) console.log('🔒 The web page is off until WEB_PASSWORD is set.');
+    console.log(ALLOWED_SENDERS
+        ? `👥 Answering ${ALLOWED_SENDERS.size} allowed sender(s) only.`
+        : '👥 Answering everyone (ALLOWED_SENDERS is not set).');
 });

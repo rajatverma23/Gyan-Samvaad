@@ -23,3 +23,7 @@ audio/
 *base_64.txt
 Hin_F_Agri_000.txt
 Mar_F_Eng_Day11_018.txt
+
+
+# Phone numbers the bot may answer (local only)
+allowed_senders.txt

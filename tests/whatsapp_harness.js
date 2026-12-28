@@ -2,6 +2,8 @@
 //
 //   node whatsapp_harness.js <bot entry file> '["eng", "a question", "2"]'
 //
+// A message is its text, or {"from": "<sender id>", "body": "<text>"}.
+//
 // Nothing leaves the machine: WhatsApp, the open port and every outgoing request
 // are replaced. Run it in an empty folder, where no saved WhatsApp login exists.
 // Prints, for each message, what the bot sent and the session ID it gave the backend.
@@ -78,11 +80,12 @@ async function main() {
     require(entry);
     if (serve) return;
     const transcript = [];
-    for (const body of JSON.parse(script)) {
+    for (const message of JSON.parse(script)) {
+        const { from = 'tester@c.us', body } = typeof message === 'string' ? { body: message } : message;
         replies = { sent: [], session: null };
         transcript.push(replies);
         await onMessage({
-            from: 'tester@c.us', body, fromMe: false, type: 'chat', hasMedia: false, timestamp: 0,
+            from, body, fromMe: false, type: 'chat', hasMedia: false, timestamp: 0,
             id: { _serialized: 'test' },
             getChat: async () => ({ isGroup: false }),
         });
