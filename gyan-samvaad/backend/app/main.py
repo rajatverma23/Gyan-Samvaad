@@ -2,7 +2,6 @@
 
 import uuid
 from contextlib import asynccontextmanager
-from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
@@ -15,22 +14,17 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app import accounts, feedback, history
+from app import accounts, admin, export, feedback, history
 from app.auth import GUEST_COOKIE, Visitor, get_visitor, start_session
 from app.chat import UnknownConversation, ask
 from app.config import Settings, get_settings
 from app.db import get_engine, get_session
-from app.embeddings import Embedder
+from app.embeddings import Embedder, get_embedder
 from app.llm import LLM
 from app.models import User
 from app.replies import ChatResponse, to_response
 
 WEB_PAGE = Path(__file__).resolve().parents[2] / "frontend" / "dist"  # made by "npm run build"
-
-
-@lru_cache
-def get_embedder() -> Embedder:
-    return Embedder(get_settings().embed_model)
 
 
 def get_llm() -> LLM | None:
@@ -50,6 +44,8 @@ app = FastAPI(title="Gyan Samvaad", lifespan=lifespan)
 app.include_router(accounts.router)
 app.include_router(history.router)
 app.include_router(feedback.router)
+app.include_router(admin.router)
+app.include_router(export.router)
 
 
 @app.middleware("http")

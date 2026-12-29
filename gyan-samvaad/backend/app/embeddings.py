@@ -8,6 +8,7 @@ import math
 import os
 import threading
 from dataclasses import dataclass
+from functools import lru_cache
 
 from app.config import get_settings
 
@@ -85,3 +86,9 @@ class Embedder:
         if not all(math.isfinite(x) for row in vectors for x in row):
             raise ValueError(f"{self.name} returned a vector with invalid numbers")
         return vectors
+
+
+@lru_cache
+def get_embedder() -> Embedder:
+    """The API's search model, loaded once."""
+    return Embedder(get_settings().embed_model)

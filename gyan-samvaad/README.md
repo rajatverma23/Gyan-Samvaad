@@ -2,7 +2,7 @@
 
 Question and answer site for the yoga texts (Patañjali Yoga Sūtra and Haṭha Yoga Pradīpikā),
 in English and Hindi. So far it has the database, the import of the questions, the chat API, the
-chat page, accounts, chat history and ratings of answers. The admin page, voice and deployment are
+chat page, accounts, chat history, ratings of answers and the admin page. Voice and deployment are
 still to come.
 
 ## Setup
@@ -38,7 +38,8 @@ cd backend
 It reads the two `.jsonl` files of the latest backend and the corrections typed into
 [`docs/hatha_references_to_fix.csv`](../docs/hatha_references_to_fix.csv). Run it again after either
 changes: only new and changed data is written and embedded, entries edited by an admin are left alone,
-and nothing is deleted.
+and nothing is deleted. Once an entry has been saved on the [admin page](#admin-page), later changes to
+it in the files or the sheet are not applied.
 
 Entries from the Haṭha Yoga file with no book name and no reference are filed as **general**, under no
 book. The 48 there now have no real answer, only the old bot's apology, so they are marked inactive
@@ -138,6 +139,36 @@ the vote clears the comment, and clicking the chosen thumb again removes both. O
 account that asked can rate an answer. Votes and comments stay with their messages when a chat is
 deleted.
 
+## Admin page
+
+`/admin.html` (in English), for reviewing what went wrong and correcting the entries.
+
+An admin is an ordinary account that has been promoted on the server. Create the account on the site
+first, then:
+
+```bash
+cd backend
+.venv/bin/python -m app.accounts make-admin someone@example.org     # remove-admin undoes it
+```
+
+Sign in on the chat page; the account window then links to the admin page. After updating from an
+earlier version, run `.venv/bin/alembic upgrade head` and `npm run build` first.
+
+- **Unanswered:** questions nothing was found for, each listed once with how often it was asked and
+  the closest stored question. An entry can be added straight from one.
+- **Down-voted:** answers with a thumbs down and any comment, with a button to edit the entry.
+- **Mark as handled** hides a question. It returns if it is asked again without an answer, or if its
+  vote or comment changes.
+- **Entries:** search, filter (book, inactive, missing link), edit or add. Saving makes the search
+  vectors again at once. Entries are not deleted: untick **Active**. A broken link is refused, as is
+  activating an entry that still holds the old bot's apology.
+- **Export:** the entries, or every question with its answer, score and rating (deleted chats
+  included), as CSV or JSONL. CSV opens in Excel with Hindi intact; a cell that a spreadsheet would
+  run as a formula starts with an added `'`. JSONL has the text exactly as stored.
+
+Neither the page nor the exports show who asked a question. Edits are stored only in the database, so
+back it up (or export the entries) before removing it.
+
 ## Model server
 
 `openai/gpt-oss-20b` writes the answers. It runs with vLLM and needs one NVIDIA GPU with about 20 GB
@@ -209,6 +240,19 @@ right one. Without the model server, the stored answer of the closest entry is r
 Anyone but the asker gets 404. An opened chat (`GET /api/conversations/{id}`) includes each
 exchange's `feedback`.
 
+## Admin API
+
+All need a signed-in admin: 401 when signed out, 403 for other accounts.
+
+| Request | |
+|---|---|
+| `GET /api/admin/unanswered`, `GET /api/admin/downvoted` | the two lists; `?handled=true` includes handled ones |
+| `POST /api/admin/handled` | `message_id`, `handled` |
+| `GET /api/admin/entries` | `search`, `book`, `show` (`all`, `inactive`, `missing_link`), `offset`; 50 a page |
+| `GET`, `PUT /api/admin/entries/{id}`, `POST /api/admin/entries` | read, edit, add |
+| `GET /api/admin/books` | the books |
+| `GET /api/admin/export/{entries,conversations}.{csv,jsonl}` | downloads |
+
 ## Test
 
 The database must be running. Tests create and use `gyan_test`, not `gyan`.
@@ -228,7 +272,7 @@ cd frontend && npm test
 | `qa_entries` | stored questions and answers with their references |
 | `qa_embeddings` | one vector per entry, language and embedding model |
 | `conversations` | chats |
-| `messages` | each question with its answer, score, source and timing |
+| `messages` | each question with its answer, score, source, timing and when an admin handled it |
 | `feedback` | thumbs up or down, with an optional comment |
 
 Conversations are saved to improve the answers. **Deleting history does not erase the messages:** it

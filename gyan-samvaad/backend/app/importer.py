@@ -143,17 +143,19 @@ def import_entries(session: Session, records: list[dict]) -> Counter:
     return counts
 
 
-def embed_entries(session: Session, embedder: Embedder) -> int:
-    """Make the vectors that are missing or out of date. Returns how many were made."""
+def embed_entries(session: Session, embedder: Embedder, entry_ids: list[int] | None = None) -> int:
+    """Make the vectors that are missing or out of date, of all entries or those given. Returns how many."""
+    entries = select(Entry)
+    vectors_made = select(Embedding).where(Embedding.model == embedder.name)
+    if entry_ids is not None:
+        entries = entries.where(Entry.id.in_(entry_ids))
+        vectors_made = vectors_made.where(Embedding.entry_id.in_(entry_ids))
     wanted = {}
-    for entry in session.scalars(select(Entry)):
+    for entry in session.scalars(entries):
         for language, question in (("en", entry.question_en), ("hi", entry.question_hi)):
             if question:
                 wanted[entry.id, language] = question
-    existing = {
-        (e.entry_id, e.language): e
-        for e in session.scalars(select(Embedding).where(Embedding.model == embedder.name))
-    }
+    existing = {(e.entry_id, e.language): e for e in session.scalars(vectors_made)}
     for key, row in existing.items():
         if key not in wanted:
             session.delete(row)

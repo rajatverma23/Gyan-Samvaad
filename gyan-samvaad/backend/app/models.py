@@ -153,6 +153,7 @@ class Message(Base):
     model: Mapped[str | None] = mapped_column(Text)
     response_ms: Mapped[int | None]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # marked handled by an admin
 
     __table_args__ = (
         CheckConstraint(LANGUAGES, name="language"),

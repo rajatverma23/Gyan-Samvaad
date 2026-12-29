@@ -87,7 +87,7 @@ function SignInForm({ t, guestQuestions, onSignedIn, onGuestCountStale }) {
   )
 }
 
-function SignedIn({ t, email, onSignedOut }) {
+function SignedIn({ t, email, admin, onSignedOut }) {
   const [deleting, setDeleting] = useState(false)
   const [password, setPassword] = useState('')
   const [error, setError] = useState(null)
@@ -107,6 +107,7 @@ function SignedIn({ t, email, onSignedOut }) {
       <p>
         {t.signedInAs} <strong>{email}</strong>
       </p>
+      {admin && <a href="/admin.html">{t.adminPage}</a>}
       <button type="button" className="primary" onClick={() => run(logout)}>
         {t.signOut}
       </button>
@@ -150,7 +151,7 @@ export default function AccountDialog({ t, me, onSignedIn, onSignedOut, onGuestC
   return (
     <Modal title={t.account} closeLabel={t.close} onClose={onClose}>
       {me.signed_in ? (
-        <SignedIn t={t} email={me.email} onSignedOut={onSignedOut} />
+        <SignedIn t={t} email={me.email} admin={me.admin} onSignedOut={onSignedOut} />
       ) : (
         <SignInForm t={t} guestQuestions={me.guest_questions} onSignedIn={onSignedIn} onGuestCountStale={onGuestCountStale} />
       )}

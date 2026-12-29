@@ -1,8 +1,10 @@
 """Creating an account, signing in and out, and deleting it.
 
-Resetting a forgotten password (there is no mail server):
+Resetting a forgotten password (there is no mail server), and saying who may use the admin page:
 
     python -m app.accounts set-password someone@example.org
+    python -m app.accounts make-admin someone@example.org
+    python -m app.accounts remove-admin someone@example.org
 """
 
 import argparse
@@ -54,6 +56,7 @@ class Me(BaseModel):
     signed_in: bool
     email: str | None
     guest_questions: int  # asked in this browser as a guest, and not yet in any account
+    admin: bool = False
 
 
 def guest_question_count(db: Session, guest: User | None) -> int:
@@ -96,6 +99,7 @@ def me(visitor: Visitor = Depends(get_visitor), db: Session = Depends(get_sessio
         signed_in=account is not None,
         email=account.email if account else None,
         guest_questions=guest_question_count(db, visitor.guest),
+        admin=account is not None and account.role == "admin",
     )
 
 
@@ -156,7 +160,8 @@ def login(
         guest = None
     start_session(db, user, response, ACCOUNT_COOKIE, settings)
     db.commit()
-    return Me(signed_in=True, email=user.email, guest_questions=guest_question_count(db, guest))
+    return Me(signed_in=True, email=user.email, guest_questions=guest_question_count(db, guest),
+              admin=user.role == "admin")
 
 
 @router.post("/auth/logout", status_code=204)
@@ -195,21 +200,38 @@ def set_password(db: Session, email: str, password: str) -> None:
     db.commit()
 
 
+def set_admin(db: Session, email: str, admin: bool) -> None:
+    user = find_account(db, email)
+    if user is None:
+        raise ValueError(f"No account with email {email}. Create it on the site first.")
+    user.role = "admin" if admin else "user"
+    db.commit()
+
+
 def main():
     parser = argparse.ArgumentParser(description="Manage accounts.")
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("set-password", help="reset a forgotten password").add_argument("email")
+    for command, help_text in (
+        ("set-password", "reset a forgotten password"),
+        ("make-admin", "let an account use the admin page"),
+        ("remove-admin", "make an admin an ordinary account again"),
+    ):
+        commands.add_parser(command, help=help_text).add_argument("email")
     args = parser.parse_args()
 
-    password = getpass.getpass("New password: ")
-    if password != getpass.getpass("Again: "):
-        parser.error("the passwords differ")
+    if args.command == "set-password":
+        password = getpass.getpass("New password: ")
+        if password != getpass.getpass("Again: "):
+            parser.error("the passwords differ")
     with Session(get_engine()) as db:
         try:
-            set_password(db, args.email, password)
+            if args.command == "set-password":
+                set_password(db, args.email, password)
+            else:
+                set_admin(db, args.email, args.command == "make-admin")
         except ValueError as error:
             parser.error(str(error))
-    print("Password changed.")
+    print({"set-password": "Password changed.", "make-admin": "Now an admin.", "remove-admin": "No longer an admin."}[args.command])
 
 
 if __name__ == "__main__":

@@ -1,21 +1,30 @@
 const TIMEOUT_MS = 90_000 // a follow-up makes the model work twice
 
 export class ApiError extends Error {
-  constructor(status) {
+  constructor(status, detail) {
     super(`HTTP ${status}`)
     this.status = status
+    this.detail = detail // what the server said was wrong
+  }
+}
+
+async function detailOf(response) {
+  try {
+    return (await response.json()).detail
+  } catch {
+    return undefined
   }
 }
 
 /** The browser sends the cookies that say who is asking: the API is on the page's own address. */
-async function request(method, path, body) {
+export async function request(method, path, body) {
   const response = await fetch(path, {
     method,
     headers: body ? { 'Content-Type': 'application/json' } : undefined,
     body: body ? JSON.stringify(body) : undefined,
     signal: AbortSignal.timeout(TIMEOUT_MS),
   })
-  if (!response.ok) throw new ApiError(response.status)
+  if (!response.ok) throw new ApiError(response.status, await detailOf(response))
   return response.status === 204 ? null : response.json()
 }
 

@@ -12,7 +12,7 @@ from datetime import datetime, timedelta, timezone
 
 from argon2 import PasswordHasher
 from argon2.exceptions import Argon2Error, InvalidHashError
-from fastapi import Depends, Request, Response
+from fastapi import Depends, HTTPException, Request, Response
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
@@ -108,6 +108,14 @@ def get_visitor(
         account=_read_session(db, request, response, ACCOUNT_COOKIE, settings),
         guest=_read_session(db, request, response, GUEST_COOKIE, settings),
     )
+
+
+def require_admin(visitor: Visitor = Depends(get_visitor)) -> User:
+    if visitor.account is None:
+        raise HTTPException(401, "Sign in first.")
+    if visitor.account.role != "admin":
+        raise HTTPException(403, "This account is not an admin.")
+    return visitor.account
 
 
 class Throttle:
