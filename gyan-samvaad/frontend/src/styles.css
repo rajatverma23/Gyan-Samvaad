@@ -496,6 +496,83 @@ a {
   color: var(--accent);
 }
 
+.feedback {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-block-start: 0.7rem;
+}
+
+.votes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.votes .icon {
+  width: 2rem;
+  height: 2rem;
+  color: var(--muted);
+}
+
+.votes .icon[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.text-button {
+  border: 0;
+  padding: 0.2rem 0.5rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+  text-decoration: underline;
+}
+
+.comment {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  width: min(100%, 28rem);
+  font-size: 0.85rem;
+}
+
+.comment label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+/* A boxed field, unlike the question box, which its frame surrounds */
+.comment textarea {
+  font-size: 1rem; /* smaller text makes phones zoom in */
+  padding: 0.45rem 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  resize: vertical;
+}
+
+.comment textarea:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
+.comment > div {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.comment button[type='submit'] {
+  padding: 0.3rem 0.9rem;
+}
+
+.saved {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
 .suggestion {
   display: flex;
   flex-direction: column;

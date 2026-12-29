@@ -15,7 +15,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app import accounts, history
+from app import accounts, feedback, history
 from app.auth import GUEST_COOKIE, Visitor, get_visitor, start_session
 from app.chat import UnknownConversation, ask
 from app.config import Settings, get_settings
@@ -49,6 +49,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Gyan Samvaad", lifespan=lifespan)
 app.include_router(accounts.router)
 app.include_router(history.router)
+app.include_router(feedback.router)
 
 
 @app.middleware("http")

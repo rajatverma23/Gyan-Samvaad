@@ -35,6 +35,10 @@ export const login = (details) => request('POST', '/api/auth/login', details)
 export const logout = () => request('POST', '/api/auth/logout')
 export const deleteAccount = (password) => request('DELETE', '/api/account', { password })
 
+export const rateAnswer = (messageId, rating, comment) =>
+  request('PUT', `/api/messages/${messageId}/feedback`, { rating, comment })
+export const removeRating = (messageId) => request('DELETE', `/api/messages/${messageId}/feedback`)
+
 export const listChats = () => request('GET', '/api/conversations')
 export const openChat = (id) => request('GET', `/api/conversations/${id}`)
 export const deleteChat = (id) => request('DELETE', `/api/conversations/${id}`)

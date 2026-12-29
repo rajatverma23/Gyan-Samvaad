@@ -14,7 +14,8 @@ from sqlalchemy.orm import Session
 from app.auth import Visitor, get_visitor
 from app.chat import Reply
 from app.db import get_session
-from app.models import Conversation, Entry, Message, Source
+from app.feedback import Rating
+from app.models import Conversation, Entry, Feedback, Message, Source
 from app.replies import ChatResponse, to_response
 
 router = APIRouter(prefix="/api/conversations")
@@ -34,6 +35,7 @@ class Exchange(BaseModel):
     question: str
     language: str
     reply: ChatResponse
+    feedback: Rating | None
 
 
 class Chat(BaseModel):
@@ -101,8 +103,13 @@ def open_chat(conversation_id: uuid.UUID, visitor: Visitor = Depends(get_visitor
     messages = db.scalars(
         select(Message).where(Message.conversation_id == conversation_id).order_by(Message.id)
     )
+    votes = {
+        vote.message_id: vote
+        for vote in db.scalars(select(Feedback).join(Message).where(Message.conversation_id == conversation_id))
+    }
     return Chat(id=conversation_id, messages=[
-        Exchange(question=m.question, language=m.language, reply=to_response(as_reply(db, m), m.language))
+        Exchange(question=m.question, language=m.language, reply=to_response(as_reply(db, m), m.language),
+                 feedback=votes.get(m.id))
         for m in messages
     ])
 

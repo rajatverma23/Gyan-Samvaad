@@ -2,7 +2,8 @@
 
 Question and answer site for the yoga texts (Patañjali Yoga Sūtra and Haṭha Yoga Pradīpikā),
 in English and Hindi. So far it has the database, the import of the questions, the chat API, the
-chat page, accounts and chat history. Ratings, the admin page, voice and deployment are still to come.
+chat page, accounts, chat history and ratings of answers. The admin page, voice and deployment are
+still to come.
 
 ## Setup
 
@@ -129,6 +130,14 @@ Passwords are stored as argon2 hashes and session tokens as hashes. The cookies 
 Five wrong passwords for an email from one address block it for 15 minutes; this count is kept in the
 server's memory. Set `COOKIE_SECURE=true` once the site is served over HTTPS.
 
+## Ratings
+
+Every reply has a thumbs up and a thumbs down, including "nothing found", so someone can say an answer
+was expected. A click saves the vote and offers an optional comment of up to 1000 characters. Changing
+the vote clears the comment, and clicking the chosen thumb again removes both. Only the guest or
+account that asked can rate an answer. Votes and comments stay with their messages when a chat is
+deleted.
+
 ## Model server
 
 `openai/gpt-oss-20b` writes the answers. It runs with vLLM and needs one NVIDIA GPU with about 20 GB
@@ -189,6 +198,16 @@ right one. Without the model server, the stored answer of the closest entry is r
 | `GET /api/conversations` | past chats, newest first |
 | `GET /api/conversations/{id}` | one chat with its replies |
 | `DELETE /api/conversations/{id}`, `DELETE /api/conversations` | delete one chat, or all |
+
+## Rating API
+
+| Request | |
+|---|---|
+| `PUT /api/messages/{message_id}/feedback` | `rating` (1 up, -1 down) and optional `comment`; replaces an earlier vote |
+| `DELETE /api/messages/{message_id}/feedback` | remove the vote |
+
+Anyone but the asker gets 404. An opened chat (`GET /api/conversations/{id}`) includes each
+exchange's `feedback`.
 
 ## Test
 

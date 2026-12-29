@@ -127,6 +127,10 @@ export default function App() {
     send(message.id, message.question, message.language)
   }
 
+  function rate(id, feedback) {
+    setChat((old) => ({ ...old, messages: old.messages.map((m) => (m.id === id ? { ...m, feedback } : m)) }))
+  }
+
   function newChat() {
     chatNumber.current += 1
     setChat(EMPTY_CHAT)
@@ -138,7 +142,7 @@ export default function App() {
     setChat({
       conversationId: id,
       owner: me?.email ?? null,
-      messages: past.map((m) => ({ id: ++nextId.current, question: m.question, language: m.language, reply: m.reply })),
+      messages: past.map(({ question, language, reply, feedback }) => ({ id: ++nextId.current, question, language, reply, feedback })),
     })
     setPanel(null)
   }
@@ -254,7 +258,7 @@ export default function App() {
                       </button>
                     </p>
                   )}
-                  {message.reply && <Answer message={message} isLast={isLast} onAsk={ask} />}
+                  {message.reply && <Answer message={message} isLast={isLast} onAsk={ask} onRate={rate} />}
                 </div>
               )
             })}
