@@ -15,7 +15,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app import accounts, admin, export, feedback, history, speech
-from app.auth import GUEST_COOKIE, Visitor, get_visitor, start_session
+from app.auth import GUEST_COOKIE, Throttle, Visitor, get_visitor, start_session
 from app.chat import UnknownConversation, ask
 from app.config import Settings, get_settings
 from app.db import get_engine, get_session
@@ -40,7 +40,8 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="Gyan Samvaad", lifespan=lifespan)
+# No API documentation pages: they are for developers, and load scripts from another site
+app = FastAPI(title="Gyan Samvaad", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(accounts.router)
 app.include_router(history.router)
 app.include_router(feedback.router)
@@ -85,9 +86,14 @@ class ChatRequest(BaseModel):
     conversation_id: uuid.UUID | None = None  # empty starts a new conversation
 
 
+# Anyone can ask, and every question uses the models
+questions = Throttle(seconds=60)
+
+
 @app.post("/api/chat", response_model=ChatResponse)
 def chat(
     request: ChatRequest,
+    http: Request,
     response: Response,
     visitor: Visitor = Depends(get_visitor),
     session: Session = Depends(get_session),
@@ -95,6 +101,11 @@ def chat(
     llm: LLM | None = Depends(get_llm),
     settings: Settings = Depends(get_settings),
 ):
+    address = (http.client.host if http.client else "",)
+    questions.limit = settings.questions_per_minute
+    if questions.blocked(address):
+        raise HTTPException(429, "Too many questions. Wait a minute.")
+    questions.add(address)
     user = visitor.user
     if user is None:
         if request.conversation_id:  # nobody's browser has a conversation without being known
@@ -102,7 +113,7 @@ def chat(
         user = User()  # a guest, from the first question on
         session.add(user)
         session.flush()
-        start_session(session, user, response, GUEST_COOKIE, settings)
+        start_session(session, user, http, response, GUEST_COOKIE, settings)
         session.commit()
     try:
         reply = ask(session, embedder, llm, settings, request.question, request.language,

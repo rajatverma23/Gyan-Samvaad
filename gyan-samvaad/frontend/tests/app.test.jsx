@@ -198,3 +198,17 @@ test('the theme switches and is remembered', async () => {
   expect(localStorage.getItem('theme')).toBe('dark')
   expect(screen.getByRole('button', { name: 'Switch to light theme' })).toBeTruthy()
 })
+
+test('too many questions is said so', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (url) =>
+    url === '/api/me'
+      ? { ok: true, status: 200, json: async () => ({ signed_in: false, guest_questions: 0 }) }
+      : { ok: false, status: 429, json: async () => ({}) },
+  ))
+  const user = userEvent.setup()
+  render(<App />)
+
+  await user.type(screen.getByRole('textbox'), 'yoga{Enter}')
+
+  expect((await screen.findByRole('alert')).textContent).toContain('Too many questions')
+})

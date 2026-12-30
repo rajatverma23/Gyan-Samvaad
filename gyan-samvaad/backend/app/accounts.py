@@ -144,7 +144,7 @@ def register(
     except IntegrityError:  # registered a moment ago
         db.rollback()
         raise taken from None
-    start_session(db, user, response, ACCOUNT_COOKIE, settings)
+    start_session(db, user, request, response, ACCOUNT_COOKIE, settings)
     db.commit()
     return describe(db, user, guest, settings)
 
@@ -168,7 +168,7 @@ def login(
         db.execute(delete(User).where(User.id == guest.id))  # its sessions go with it
         response.delete_cookie(GUEST_COOKIE)
         guest = None
-    start_session(db, user, response, ACCOUNT_COOKIE, settings)
+    start_session(db, user, request, response, ACCOUNT_COOKIE, settings)
     db.commit()
     return describe(db, user, guest, settings)
 

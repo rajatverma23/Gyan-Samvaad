@@ -44,19 +44,23 @@ def _token_hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def _set_cookie(response: Response, name: str, token: str, settings: Settings) -> None:
+def _set_cookie(request: Request, response: Response, name: str, token: str, settings: Settings) -> None:
+    # Over HTTPS the cookie is never sent without it. Behind the proxy, the scheme is the visitor's.
+    secure = settings.cookie_secure or request.url.scheme == "https"
     response.set_cookie(
         name, token, max_age=settings.session_days * 86400,
-        httponly=True, samesite="lax", secure=settings.cookie_secure,
+        httponly=True, samesite="lax", secure=secure,
     )
 
 
-def start_session(db: Session, user: User, response: Response, cookie: str, settings: Settings) -> None:
+def start_session(
+    db: Session, user: User, request: Request, response: Response, cookie: str, settings: Settings
+) -> None:
     """A new token for this browser. The caller commits."""
     token = secrets.token_urlsafe(32)
     expires = datetime.now(timezone.utc) + timedelta(days=settings.session_days)
     db.add(UserSession(user_id=user.id, token_hash=_token_hash(token), expires_at=expires))
-    _set_cookie(response, cookie, token, settings)
+    _set_cookie(request, response, cookie, token, settings)
 
 
 def end_session(db: Session, request: Request, response: Response, cookie: str) -> None:
@@ -83,7 +87,7 @@ def _read_session(db: Session, request: Request, response: Response, cookie: str
     if visit.expires_at - now < lifetime - timedelta(days=1):  # extend at most once a day
         visit.expires_at = now + lifetime
         db.commit()
-        _set_cookie(response, cookie, token, settings)
+        _set_cookie(request, response, cookie, token, settings)
     return user
 
 

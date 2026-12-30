@@ -102,8 +102,8 @@ export default function App() {
     try {
       const reply = await askQuestion({ question, language: asked, conversationId: chat.conversationId, inputMode })
       update({ pending: false, reply }, reply.conversation_id)
-    } catch {
-      update({ pending: false, failed: true })
+    } catch (error) {
+      update({ pending: false, failed: true, tooMany: error.status === 429 })
     }
     refreshMe() // the count of guest questions, or a sign-in that has run out
   }
@@ -263,7 +263,7 @@ export default function App() {
                   {message.pending && <Waiting t={words} />}
                   {message.failed && (
                     <p className="failed" role="alert">
-                      {words.failed}{' '}
+                      {message.tooMany ? words.tooMany : words.failed}{' '}
                       <button type="button" onClick={() => retry(message)} disabled={busy}>
                         {words.retry}
                       </button>

@@ -15,7 +15,7 @@ from app.auth import throttle
 from app.config import Settings, get_settings
 from app.db import get_engine
 from app.embeddings import Embedder
-from app.main import app, get_embedder
+from app.main import app, get_embedder, questions
 from fakes import MODEL, FakeModel, FakeServer
 
 BACKEND = Path(__file__).resolve().parents[1]
@@ -85,6 +85,7 @@ def client(migrations, embedder, server, monkeypatch, tmp_path):
     monkeypatch.setenv("LLM_BASE_URL", server.url)
     monkeypatch.setenv("LLM_MODEL", "openai/gpt-oss-20b")
     monkeypatch.setenv("SIMILARITY_THRESHOLD", "0.72")
+    monkeypatch.setenv("QUESTIONS_PER_MINUTE", "30")
     monkeypatch.setenv("SPEECH_URL", "")  # off unless a test turns it on, whatever .env says
     get_settings.cache_clear()
     corrections = tmp_path / "fixes.csv"
@@ -97,5 +98,6 @@ def client(migrations, embedder, server, monkeypatch, tmp_path):
         importer.run(session, [embedder], corrections=corrections)
     app.dependency_overrides[get_embedder] = lambda: embedder
     throttle.clear()
+    questions.clear()
     yield TestClient(app)
     app.dependency_overrides.clear()

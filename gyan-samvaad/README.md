@@ -2,8 +2,110 @@
 
 Question and answer site for the yoga texts (Patañjali Yoga Sūtra and Haṭha Yoga Pradīpikā),
 in English and Hindi. So far it has the database, the import of the questions, the chat API, the
-chat page, accounts, chat history, ratings of answers, the admin page and voice. Deployment is still
-to come.
+chat page, accounts, chat history, ratings of answers, the admin page, voice and deployment with
+Docker. To run the site for others, see [Deploying](#deploying); the sections after it describe each
+part, and how to run it for development.
+
+## Deploying
+
+Needs Docker with Compose, and about 6 GB of disk for the images and the search model. The answer
+model and voice also need NVIDIA GPUs, the NVIDIA container toolkit, and much more disk: about 22 GB
+for the model server's image, 7 GB for the voice image, and the models. All commands run from this
+folder.
+
+```bash
+cp .env.example .env
+```
+
+Set `POSTGRES_PASSWORD` in `.env` (letters and digits only: it becomes part of an address) and
+`HF_HOME`, the folder the models are kept in. The containers download nothing, so fetch the models
+into it first. The search model is gated: accept its terms on its Hugging Face page, then
+
+```bash
+python3 -m venv ~/hf-tool && ~/hf-tool/bin/pip install huggingface_hub
+export HF_HOME=/home/you/.cache/huggingface            # the same folder as in .env
+~/hf-tool/bin/hf auth login
+~/hf-tool/bin/hf download bharatgenai/Param2-Embedding-1.4B --revision 96ba7c9b464f438c46392ec3b8e7c2610d0a18f9
+```
+
+For the answer model and voice, use the commands under [Model server](#model-server) and
+[Voice](#voice) with `~/hf-tool/bin/hf`. Then start the site:
+
+```bash
+docker compose --profile site up -d --build             # database, website, web server, backups
+docker compose exec api python -m app.importer          # once: load the questions
+```
+
+Open http://127.0.0.1:8480 on the server, or forward the port from another computer
+(`ssh -L 8480:127.0.0.1:8480 you@server`). Database migrations run whenever the API starts. To use
+the [admin page](#admin-page), create an account on the site, then:
+
+```bash
+docker compose exec api python -m app.accounts make-admin someone@example.org
+```
+
+### Answer model and voice
+
+Without them the site returns the stored answers and has no voice buttons.
+
+```bash
+# answer model: set LLM_GPU (about 20 GB free)
+docker compose --profile llm up -d llm
+
+# voice: set SPEECH_GPU (15 GB free) and SITE_SPEECH_URL=http://speech:8000
+docker compose --profile site --profile speech up -d --build
+```
+
+On a server that only runs the site, set `COMPOSE_PROFILES=site,llm,speech` in `.env`; then
+`docker compose up -d` starts everything. To stop everything: `docker compose --profile "*" stop`.
+
+### Making it reachable
+
+By default the site listens only on the server itself. `SITE_ADDRESS` in `.env` decides how it is
+served (a name or an address, without `http://`):
+
+| `SITE_ADDRESS` | Result | Also set |
+|---|---|---|
+| empty | plain HTTP on port 8480 | |
+| a domain name | HTTPS with a free certificate, renewed by itself | `SITE_BIND=0.0.0.0`, `HTTP_PORT=80`, `HTTPS_PORT=443`, and point the name at the server |
+| an IP address | HTTPS with Caddy's own certificate; browsers warn once | `SITE_BIND=0.0.0.0`; open `https://<address>:8443` |
+
+- Do not set `SITE_BIND=0.0.0.0` with `SITE_ADDRESS` empty: passwords would cross the network
+  unencrypted. Voice input also needs HTTPS.
+- With ports other than 80 and 443, type `https://` and the port: the redirect from HTTP goes to 443.
+- Apply changes with `docker compose --profile site up -d`.
+- Limits count each visitor's address: 30 questions and 20 voice requests a minute, and 5 wrong
+  passwords in 15 minutes. If you put another proxy or a tunnel in front of Caddy, every visitor will
+  seem to have its address until Caddy is told to trust it (`trusted_proxies`).
+
+### Updating
+
+```bash
+git pull
+docker compose exec backup sh /backup.sh now
+docker compose --profile site up -d --build            # add --profile speech if voice runs
+docker compose exec api python -m app.importer         # if the question files or the sheet changed
+```
+
+### Backup and restore
+
+The database holds the accounts, conversations, ratings and every edit made on the admin page. The
+backup service saves it to `backups/` once a day and keeps the newest 14 (`BACKUP_KEEP`). The files
+can be read only by the folder's owner. **They are on the same machine as the database: copy them
+elsewhere too.**
+
+```bash
+docker compose exec backup sh /backup.sh now           # save one now
+
+# restore, replacing what the database holds now
+docker compose stop api
+docker compose exec -T db pg_restore -U gyan -d gyan --clean --if-exists < backups/gyan-DATE-TIME.dump
+docker compose start api
+```
+
+**Moving to another server:** copy the repository, `.env` and a backup file there, and download the
+models. Start the database alone (`docker compose up -d db`), restore with the `pg_restore` line, then
+start the site. No import is needed.
 
 ## Setup
 
@@ -128,9 +230,9 @@ cd backend && .venv/bin/python -m app.accounts set-password someone@example.org
 ```
 
 Passwords are stored as argon2 hashes and session tokens as hashes. The cookies are `HttpOnly` and
-`SameSite=Lax`, and requests that change something are refused if they come from another website.
-Five wrong passwords for an email from one address block it for 15 minutes; this count is kept in the
-server's memory. Set `COOKIE_SECURE=true` once the site is served over HTTPS.
+`SameSite=Lax`, and `Secure` over HTTPS (`COOKIE_SECURE=true` forces it). Requests that change
+something are refused if they come from another website. Five wrong passwords for an email from one
+address block it for 15 minutes; this count is kept in the server's memory.
 
 ## Ratings
 
@@ -213,7 +315,8 @@ docker compose up -d speech     # ready when http://127.0.0.1:8300/health answer
 docker compose stop speech      # frees the GPU
 ```
 
-Then restart the API. With `SPEECH_URL` empty the page has no voice buttons.
+Then restart the API. With `SPEECH_URL` empty the page has no voice buttons. These two settings are
+for development; a [deployed site](#deploying) uses `SITE_SPEECH_URL`.
 
 - **Speaking a question:** press the microphone, speak (60 seconds at most), press again. The words
   appear in the box to be checked before sending.
@@ -225,6 +328,8 @@ Then restart the API. With `SPEECH_URL` empty the page has no voice buttons.
 - **Speed:** it depends on how busy the GPU is. Measured on a GPU shared with other jobs: a short
   question is written down in 2 to 4 seconds, but an answer of 26 seconds took over 2 minutes to speak.
   For real use the service needs a GPU that is mostly free.
+- **Mistakes:** names of poses can be misheard (शवासन has come out as शोधन), which is why the words
+  are shown before sending.
 - **The voice** is copied from the Hindi sample clip in Sooktam's repository, so English is spoken with
   that accent. To change it, replace the clip and its words in `speech/engines.py`.
 
@@ -249,6 +354,8 @@ question without a cookie creates a guest and sets one.
 The reply has `answer`, `answered`, `answer_source` (`model`, `stored` or `none`), `reference`
 (book, verse, page, link), `sanskrit`, `sanskrit_romanised`, `suggestion` (a question to ask next),
 `conversation_id` and `message_id`.
+
+One address may ask 30 questions a minute (`QUESTIONS_PER_MINUTE`), then gets 429.
 
 How a question is answered:
 
