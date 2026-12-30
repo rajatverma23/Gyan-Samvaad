@@ -119,7 +119,7 @@ def require_admin(visitor: Visitor = Depends(get_visitor)) -> User:
 
 
 class Throttle:
-    """Counts failed password attempts in memory: enough for one server process."""
+    """Counts recent events by key, such as wrong passwords, in memory: enough for one server process."""
 
     def __init__(self, limit: int = 5, seconds: int = 15 * 60):
         self.limit, self.seconds = limit, seconds
@@ -137,8 +137,11 @@ class Throttle:
     def blocked(self, key: tuple) -> bool:
         return len(self._recent(key)) >= self.limit
 
-    def failed(self, key: tuple) -> None:
+    def add(self, key: tuple) -> None:
+        """Count one more."""
         self._failures[key] = [*self._recent(key), time.monotonic()]
+
+    failed = add
 
     def succeeded(self, key: tuple) -> None:
         self._failures.pop(key, None)

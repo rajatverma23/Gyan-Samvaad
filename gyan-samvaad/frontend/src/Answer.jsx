@@ -1,4 +1,5 @@
 import Feedback from './Feedback.jsx'
+import Listen from './Listen.jsx'
 import { STRINGS } from './strings.js'
 
 /** The verse and where it comes from. All of it is from the database, none from the model. */
@@ -43,7 +44,7 @@ function Source({ reply, t }) {
 }
 
 /** One answer, labelled in the language it was asked in. */
-export default function Answer({ message, isLast, onAsk, onRate }) {
+export default function Answer({ message, isLast, onAsk, onRate, voice }) {
   const t = STRINGS[message.language]
   const { reply } = message
   return (
@@ -51,6 +52,11 @@ export default function Answer({ message, isLast, onAsk, onRate }) {
       <p className="answer-text">{reply.answer}</p>
       {reply.answer_source === 'stored' && <p className="stored">{t.stored}</p>}
       <Source reply={reply} t={t} />
+      {voice && (
+        <div className="spoken">
+          <Listen t={t} messageId={reply.message_id} />
+        </div>
+      )}
       <Feedback t={t} messageId={reply.message_id} feedback={message.feedback} onChange={(feedback) => onRate(message.id, feedback)} />
       {isLast && reply.suggestion && (
         <div className="suggestion">

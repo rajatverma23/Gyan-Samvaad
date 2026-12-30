@@ -669,6 +669,53 @@ textarea:focus-visible {
   outline: none;
 }
 
+.mic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border: 0;
+  color: var(--muted);
+}
+
+.mic[aria-pressed='true'] {
+  background: var(--error);
+  color: var(--surface);
+}
+
+.voice-status {
+  font-size: 0.82rem;
+  color: var(--muted);
+  padding: 0 0.5rem 0.35rem;
+}
+
+.voice-status.failed {
+  color: var(--error);
+}
+
+.spoken {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block-start: 0.7rem;
+}
+
+.listen {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.8rem;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.listen[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
 .send {
   flex: none;
   display: grid;

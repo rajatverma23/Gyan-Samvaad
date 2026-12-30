@@ -63,7 +63,7 @@ test('shows the answer with its verse and reference', async () => {
   expect(screen.getByText('Śloka 34')).toBeTruthy()
   expect(screen.getByText('Page 7')).toBeTruthy()
   expect(screen.getByRole('link', { name: 'View manuscript' }).getAttribute('href')).toBe(REPLY.reference.link)
-  expect(sent()).toEqual([{ question: 'How to do Shavasana?', language: 'en' }])
+  expect(sent()).toEqual([{ question: 'How to do Shavasana?', language: 'en', input_mode: 'typed' }])
   expect(screen.getByRole('textbox').value).toBe('')
 })
 
@@ -75,7 +75,7 @@ test('follow-ups and suggestions stay in the same conversation', async () => {
   await user.click(await screen.findByRole('button', { name: REPLY.suggestion }))
 
   await screen.findByText('Lie flat on your back.', { selector: '.exchange:nth-child(2) p' })
-  expect(sent()[1]).toEqual({ question: REPLY.suggestion, language: 'en', conversation_id: 'c-1' })
+  expect(sent()[1]).toEqual({ question: REPLY.suggestion, language: 'en', input_mode: 'typed', conversation_id: 'c-1' })
 })
 
 test('Hindi changes the page and the language asked for', async () => {
@@ -85,7 +85,7 @@ test('Hindi changes the page and the language asked for', async () => {
   await user.click(screen.getByRole('button', { name: 'हिन्दी' }))
   await user.click(screen.getByRole('button', { name: 'योग क्या है?' }))
 
-  expect(sent()).toEqual([{ question: 'योग क्या है?', language: 'hi' }])
+  expect(sent()).toEqual([{ question: 'योग क्या है?', language: 'hi', input_mode: 'typed' }])
   expect(await screen.findByText('श्लोक 34')).toBeTruthy()
   expect(document.documentElement.lang).toBe('hi')
   expect(localStorage.getItem('language')).toBe('"hi"')

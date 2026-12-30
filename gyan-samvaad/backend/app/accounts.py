@@ -57,6 +57,7 @@ class Me(BaseModel):
     email: str | None
     guest_questions: int  # asked in this browser as a guest, and not yet in any account
     admin: bool = False
+    speech: bool  # voice is set up
 
 
 def guest_question_count(db: Session, guest: User | None) -> int:
@@ -70,6 +71,17 @@ def guest_question_count(db: Session, guest: User | None) -> int:
 
 def find_account(db: Session, email: str) -> User | None:
     return db.scalar(select(User).where(func.lower(User.email) == email.lower()))
+
+
+def describe(db: Session, account: User | None, guest: User | None, settings: Settings) -> Me:
+    """Who this browser is, and what the site offers."""
+    return Me(
+        signed_in=account is not None,
+        email=account.email if account else None,
+        guest_questions=guest_question_count(db, guest),
+        admin=account is not None and account.role == "admin",
+        speech=bool(settings.speech_url),
+    )
 
 
 def require_choice(db: Session, guest: User | None, keep: bool | None) -> None:
@@ -93,14 +105,12 @@ def check_password(user: User | None, email: str, password: str, request: Reques
 
 
 @router.get("/me", response_model=Me)
-def me(visitor: Visitor = Depends(get_visitor), db: Session = Depends(get_session)):
-    account = visitor.account
-    return Me(
-        signed_in=account is not None,
-        email=account.email if account else None,
-        guest_questions=guest_question_count(db, visitor.guest),
-        admin=account is not None and account.role == "admin",
-    )
+def me(
+    visitor: Visitor = Depends(get_visitor),
+    db: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+):
+    return describe(db, visitor.account, visitor.guest, settings)
 
 
 @router.post("/auth/register", response_model=Me, status_code=201)
@@ -136,7 +146,7 @@ def register(
         raise taken from None
     start_session(db, user, response, ACCOUNT_COOKIE, settings)
     db.commit()
-    return Me(signed_in=True, email=user.email, guest_questions=guest_question_count(db, guest))
+    return describe(db, user, guest, settings)
 
 
 @router.post("/auth/login", response_model=Me)
@@ -160,8 +170,7 @@ def login(
         guest = None
     start_session(db, user, response, ACCOUNT_COOKIE, settings)
     db.commit()
-    return Me(signed_in=True, email=user.email, guest_questions=guest_question_count(db, guest),
-              admin=user.role == "admin")
+    return describe(db, user, guest, settings)
 
 
 @router.post("/auth/logout", status_code=204)

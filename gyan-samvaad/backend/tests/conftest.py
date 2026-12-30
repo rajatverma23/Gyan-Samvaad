@@ -85,6 +85,7 @@ def client(migrations, embedder, server, monkeypatch, tmp_path):
     monkeypatch.setenv("LLM_BASE_URL", server.url)
     monkeypatch.setenv("LLM_MODEL", "openai/gpt-oss-20b")
     monkeypatch.setenv("SIMILARITY_THRESHOLD", "0.72")
+    monkeypatch.setenv("SPEECH_URL", "")  # off unless a test turns it on, whatever .env says
     get_settings.cache_clear()
     corrections = tmp_path / "fixes.csv"
     link = "https://gyanbharatam.com/manuscript/view?id=9f06fbc7-3682-4966-8d7c-8fb86aaa0275"

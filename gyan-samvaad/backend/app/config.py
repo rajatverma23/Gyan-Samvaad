@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     llm_model: str = "openai/gpt-oss-20b"
     llm_base_url: str = ""  # empty: stored answers are returned without the model
     llm_timeout: float = 30  # seconds
+    speech_url: str = ""  # the speech service; empty: no voice
+    speech_timeout: float = 600  # seconds: reading a long answer takes minutes on a busy GPU
     similarity_threshold: float = Field(0.72, ge=0, le=1)
 
     session_days: int = Field(30, ge=1)  # how long a sign-in or guest lasts after the last visit

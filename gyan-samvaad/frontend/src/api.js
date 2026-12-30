@@ -1,4 +1,5 @@
 const TIMEOUT_MS = 90_000 // a follow-up makes the model work twice
+const SPEECH_TIMEOUT_MS = 620_000 // a little over the server's: speaking takes minutes on a busy GPU
 
 export class ApiError extends Error {
   constructor(status, detail) {
@@ -28,15 +29,36 @@ export async function request(method, path, body) {
   return response.status === 204 ? null : response.json()
 }
 
-export async function askQuestion({ question, language, conversationId }) {
+export async function askQuestion({ question, language, conversationId, inputMode }) {
   try {
-    return await request('POST', '/api/chat', { question, language, conversation_id: conversationId ?? undefined })
+    return await request('POST', '/api/chat', {
+      question,
+      language,
+      input_mode: inputMode,
+      conversation_id: conversationId ?? undefined,
+    })
   } catch (error) {
     // The conversation is gone, or belongs to someone who has since signed out: start a new one
-    if (error.status === 404 && conversationId) return askQuestion({ question, language })
+    if (error.status === 404 && conversationId) return askQuestion({ question, language, inputMode })
     throw error
   }
 }
+
+async function audioRequest(path, options) {
+  const response = await fetch(path, { method: 'POST', signal: AbortSignal.timeout(SPEECH_TIMEOUT_MS), ...options })
+  if (!response.ok) throw new ApiError(response.status)
+  return response
+}
+
+/** The words of a recording. */
+export const transcribe = async (recording, language) =>
+  (await audioRequest(`/api/speech/transcribe?language=${language}`, {
+    headers: { 'Content-Type': recording.type || 'application/octet-stream' },
+    body: recording,
+  })).json()
+
+/** An answer read aloud. */
+export const speak = async (messageId) => (await audioRequest(`/api/messages/${messageId}/speech`)).blob()
 
 export const getMe = () => request('GET', '/api/me')
 export const register = (details) => request('POST', '/api/auth/register', details)

@@ -45,5 +45,23 @@ services:
               device_ids: ["${LLM_GPU:-0}"]
               capabilities: [gpu]
 
+  # Speech to text and text to speech. Not started by default: docker compose up -d speech
+  # It needs about 11 GB of one GPU.
+  speech:
+    profiles: [speech]
+    build: ./speech
+    image: gyan-samvaad-speech
+    volumes:
+      - ${HF_HOME:?set HF_HOME in .env}/hub:/hf/hub:ro # models only, not the Hugging Face token
+    ports:
+      - "127.0.0.1:8300:8000" # this machine only
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["${SPEECH_GPU:-0}"]
+              capabilities: [gpu]
+
 volumes:
   pgdata:

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import AccountDialog from './AccountDialog.jsx'
 import Answer from './Answer.jsx'
 import { askQuestion, getMe } from './api.js'
-import Composer from './Composer.jsx'
+import Composer, { MAX_LENGTH } from './Composer.jsx'
 import HistoryPanel from './HistoryPanel.jsx'
 import { load, save } from './storage.js'
 import { STRINGS } from './strings.js'
@@ -46,6 +46,7 @@ export default function App() {
   const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || 'light')
   const [chat, setChat] = useState(savedChat)
   const [draft, setDraft] = useState('')
+  const [spoken, setSpoken] = useState(false) // the draft has words from the microphone
   const [me, setMe] = useState(null) // not known until the server says
   const [panel, setPanel] = useState(null) // 'history', 'account' or none
   const chatNumber = useRef(0) // answers that arrive after "New chat" are dropped
@@ -89,7 +90,7 @@ export default function App() {
     lastQuestion.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' })
   }, [messages.length, busy])
 
-  async function send(id, question, asked) {
+  async function send(id, question, asked, inputMode) {
     const number = chatNumber.current
     const update = (change, conversationId) =>
       number === chatNumber.current &&
@@ -99,7 +100,7 @@ export default function App() {
         messages: old.messages.map((m) => (m.id === id ? { ...m, ...change } : m)),
       }))
     try {
-      const reply = await askQuestion({ question, language: asked, conversationId: chat.conversationId })
+      const reply = await askQuestion({ question, language: asked, conversationId: chat.conversationId, inputMode })
       update({ pending: false, reply }, reply.conversation_id)
     } catch {
       update({ pending: false, failed: true })
@@ -107,15 +108,15 @@ export default function App() {
     refreshMe() // the count of guest questions, or a sign-in that has run out
   }
 
-  function ask(question, asked = language) {
+  function ask(question, asked = language, inputMode = 'typed') {
     if (busy) return
     const id = ++nextId.current
     setChat((old) => ({
       ...old,
       owner: me?.email ?? null,
-      messages: [...old.messages, { id, question, language: asked, pending: true }],
+      messages: [...old.messages, { id, question, language: asked, inputMode, pending: true }],
     }))
-    send(id, question, asked)
+    send(id, question, asked, inputMode)
   }
 
   function retry(message) {
@@ -124,7 +125,17 @@ export default function App() {
       ...old,
       messages: old.messages.map((m) => (m.id === message.id ? { ...m, pending: true, failed: false } : m)),
     }))
-    send(message.id, message.question, message.language)
+    send(message.id, message.question, message.language, message.inputMode)
+  }
+
+  function type(text) {
+    setDraft(text)
+    if (!text) setSpoken(false)
+  }
+
+  function heard(words) {
+    setDraft((old) => (old.trim() ? `${old.trim()} ${words}` : words).slice(0, MAX_LENGTH))
+    setSpoken(true)
   }
 
   function rate(id, feedback) {
@@ -134,7 +145,7 @@ export default function App() {
   function newChat() {
     chatNumber.current += 1
     setChat(EMPTY_CHAT)
-    setDraft('')
+    type('')
   }
 
   function showChat({ id, messages: past }) {
@@ -258,7 +269,7 @@ export default function App() {
                       </button>
                     </p>
                   )}
-                  {message.reply && <Answer message={message} isLast={isLast} onAsk={ask} onRate={rate} />}
+                  {message.reply && <Answer message={message} isLast={isLast} onAsk={ask} onRate={rate} voice={Boolean(me?.speech)} />}
                 </div>
               )
             })}
@@ -270,11 +281,14 @@ export default function App() {
         <Composer
           t={t}
           value={draft}
-          onChange={setDraft}
+          onChange={type}
           busy={busy}
+          voice={Boolean(me?.speech)}
+          language={language}
+          onWords={heard}
           onSend={(question) => {
-            setDraft('')
-            ask(question)
+            type('')
+            ask(question, language, spoken ? 'voice' : 'typed')
           }}
         />
         <p className="notice">{t.notice}</p>

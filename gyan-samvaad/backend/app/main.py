@@ -14,7 +14,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app import accounts, admin, export, feedback, history
+from app import accounts, admin, export, feedback, history, speech
 from app.auth import GUEST_COOKIE, Visitor, get_visitor, start_session
 from app.chat import UnknownConversation, ask
 from app.config import Settings, get_settings
@@ -46,6 +46,7 @@ app.include_router(history.router)
 app.include_router(feedback.router)
 app.include_router(admin.router)
 app.include_router(export.router)
+app.include_router(speech.router)
 
 
 @app.middleware("http")

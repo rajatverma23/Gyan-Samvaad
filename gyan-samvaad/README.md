@@ -2,13 +2,13 @@
 
 Question and answer site for the yoga texts (Patañjali Yoga Sūtra and Haṭha Yoga Pradīpikā),
 in English and Hindi. So far it has the database, the import of the questions, the chat API, the
-chat page, accounts, chat history, ratings of answers and the admin page. Voice and deployment are
-still to come.
+chat page, accounts, chat history, ratings of answers, the admin page and voice. Deployment is still
+to come.
 
 ## Setup
 
 Needs Docker, Python 3.12, Node 22.12 or newer and about 15 GB of disk for the packages and the search model (about
-14 GB more for the answer model). The search model is gated: see [Embedding models](#embedding-models)
+14 GB more for the answer model, and about 18 GB for [voice](#voice)). The search model is gated: see [Embedding models](#embedding-models)
 first. Run from this folder.
 
 ```bash
@@ -94,7 +94,8 @@ curl http://127.0.0.1:8100/api/chat -H 'Content-Type: application/json' \
 `frontend/` is a React app built with Vite. It has English and Hindi, light and dark themes, and fits
 phones. Each answer shows its Sanskrit verse and reference. Fonts are bundled, so the page loads
 nothing from other sites. The chat on screen stays until the tab is closed; past chats are under
-History.
+History. With [voice](#voice) on, there is a microphone by the question box and a listen button on
+each answer.
 
 ```bash
 cd frontend
@@ -185,6 +186,52 @@ docker compose logs -f llm
 docker compose stop llm         # frees the GPU
 ```
 
+## Voice
+
+Questions can be spoken and answers read aloud, in English and Hindi. A separate service does this
+(`speech/`), since its models need older packages than the website. All of them run here:
+
+| Model | Does | Access |
+|---|---|---|
+| `bharatgenai/Shrutam-2` | Hindi speech to text | accept its terms on Hugging Face |
+| `openai/whisper-large-v3-turbo` | English speech to text (Shrutam-2 has no English) | open |
+| `bharatgenai/sooktam2` | text to speech, both languages | accept its terms on Hugging Face |
+| `charactr/vocos-mel-24khz` | turns Sooktam's output into sound | open |
+
+```bash
+# once: download the models (about 11 GB) into HF_HOME, after "hf auth login"
+export HF_HOME=/home/you/.cache/huggingface
+hf=backend/.venv/bin/hf
+$hf download bharatgenai/Shrutam-2 --revision a540ff0337501b86fd9becae5c087d906ec22dff
+$hf download bharatgenai/sooktam2 --revision 6e5dd62f1672bea7911bdedda01c8aa6ac85b6cc --exclude '*.pt'
+$hf download openai/whisper-large-v3-turbo --revision 41f01f3fe87f28c78e2fbf8b568835947dd65ed9
+$hf download charactr/vocos-mel-24khz config.yaml pytorch_model.bin --revision 0feb3fdd929bcd6649e0e7c5a688cf7dd012ef21
+
+# in .env: SPEECH_GPU to a GPU with 15 GB free, and SPEECH_URL=http://127.0.0.1:8300
+docker compose build speech     # once, and after changing speech/ (about 7 GB)
+docker compose up -d speech     # ready when http://127.0.0.1:8300/health answers
+docker compose stop speech      # frees the GPU
+```
+
+Then restart the API. With `SPEECH_URL` empty the page has no voice buttons.
+
+- **Speaking a question:** press the microphone, speak (60 seconds at most), press again. The words
+  appear in the box to be checked before sending.
+- **Listening:** the answer is read, then the Sanskrit verse, without the reference or links. Only the
+  person who asked can have an answer read. Numbers are read as words.
+- **Privacy:** no recording or generated speech is stored. The sound of an answer stays in the page
+  until the chat leaves the screen.
+- **HTTPS:** browsers allow the microphone only on HTTPS pages, or on `127.0.0.1`.
+- **Speed:** it depends on how busy the GPU is. Measured on a GPU shared with other jobs: a short
+  question is written down in 2 to 4 seconds, but an answer of 26 seconds took over 2 minutes to speak.
+  For real use the service needs a GPU that is mostly free.
+- **The voice** is copied from the Hindi sample clip in Sooktam's repository, so English is spoken with
+  that accent. To change it, replace the clip and its words in `speech/engines.py`.
+
+The BharatGen models run code that comes with them, so each is fixed to a revision in
+`speech/engines.py`. Read the new code before changing one. The service gets the models read-only,
+without the Hugging Face token or the database, and downloads nothing.
+
 ## Chat API
 
 `POST /api/chat`
@@ -252,6 +299,16 @@ All need a signed-in admin: 401 when signed out, 403 for other accounts.
 | `GET`, `PUT /api/admin/entries/{id}`, `POST /api/admin/entries` | read, edit, add |
 | `GET /api/admin/books` | the books |
 | `GET /api/admin/export/{entries,conversations}.{csv,jsonl}` | downloads |
+
+## Voice API
+
+| Request | |
+|---|---|
+| `POST /api/speech/transcribe?language=hi` or `en` | the recording as the body, up to 5 MB; returns `text` |
+| `POST /api/messages/{message_id}/speech` | the answer as a WAV file; only for who asked |
+
+Each address may make 20 voice requests a minute. Without `SPEECH_URL` both give 404, and `/api/me`
+reports `speech: false`.
 
 ## Test
 

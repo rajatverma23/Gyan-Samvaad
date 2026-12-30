@@ -1,0 +1,27 @@
+# Installed after PyTorch, see the Dockerfile. Separate from the website's: the models need older versions.
+torch==2.6.0
+torchaudio==2.6.0
+transformers==4.56.2
+huggingface_hub==0.36.0
+numpy<=1.26.4
+safetensors
+pyyaml
+soundfile==0.13.1
+# Sooktam 2 (F5-TTS)
+vocos
+x_transformers
+torchdiffeq==0.2.5
+librosa
+hydra-core
+omegaconf
+cached_path
+matplotlib
+pydub
+requests
+jieba
+pypinyin
+tqdm
+indic-unified-parser==1.0.6
+# The API
+fastapi==0.128.7
+uvicorn==0.40.0

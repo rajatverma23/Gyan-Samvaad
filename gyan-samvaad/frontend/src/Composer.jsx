@@ -1,9 +1,12 @@
 import { useEffect, useRef } from 'react'
+import useRecorder, { canRecord } from './useRecorder.js'
 
 export const MAX_LENGTH = 1000
 
-export default function Composer({ t, value, onChange, onSend, busy }) {
+export default function Composer({ t, value, onChange, onSend, busy, voice, language, onWords }) {
   const box = useRef(null)
+  const { state, problem, toggle } = useRecorder(language, onWords)
+  const listening = state !== null
 
   // Grow with the text, up to the height the stylesheet allows
   useEffect(() => {
@@ -14,7 +17,7 @@ export default function Composer({ t, value, onChange, onSend, busy }) {
 
   function submit(event) {
     event.preventDefault()
-    if (value.trim() && !busy) onSend(value.trim())
+    if (value.trim() && !busy && !listening) onSend(value.trim())
   }
 
   function onKeyDown(event) {
@@ -23,6 +26,17 @@ export default function Composer({ t, value, onChange, onSend, busy }) {
   }
 
   return (
+    <>
+    {voice && (state === 'recording' || state === 'writing') && (
+      <p className="voice-status" role="status">
+        {state === 'recording' ? t.recording : t.writingDown}
+      </p>
+    )}
+    {voice && problem && !state && (
+      <p className="voice-status failed" role="alert">
+        {t[problem]}
+      </p>
+    )}
     <form className="composer" onSubmit={submit}>
       <textarea
         ref={box}
@@ -34,11 +48,27 @@ export default function Composer({ t, value, onChange, onSend, busy }) {
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={onKeyDown}
       />
-      <button type="submit" className="send" disabled={busy || !value.trim()} aria-label={t.send}>
+      {voice && canRecord() && (
+        <button
+          type="button"
+          className="mic"
+          onClick={toggle}
+          disabled={state === 'starting' || state === 'writing'}
+          aria-pressed={state === 'recording'}
+          aria-label={state === 'recording' ? t.stopRecording : t.record}
+          title={state === 'recording' ? t.stopRecording : t.record}
+        >
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            {state === 'recording' ? <path d="M7 7h10v10H7z" /> : <path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />}
+          </svg>
+        </button>
+      )}
+      <button type="submit" className="send" disabled={busy || listening || !value.trim()} aria-label={t.send}>
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
           <path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </button>
     </form>
+    </>
   )
 }
