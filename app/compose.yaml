@@ -1,0 +1,52 @@
+# The app server's database and answer model, separate from the website's. See README.md.
+#   docker compose up -d                   the database
+#   docker compose --profile llm up -d     the answer model too (needs a GPU)
+name: gyan-app
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: gyan_app
+      POSTGRES_DB: gyan_app
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${DB_PORT:-5434}:5432" # this machine only
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gyan_app -d gyan_app"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # The model that writes the answers. Not started by default.
+  llm:
+    profiles: [llm]
+    image: ${LLM_IMAGE:-vllm/vllm-openai:v0.10.2}
+    restart: unless-stopped
+    command:
+      - --model=${LLM_MODEL:-openai/gpt-oss-20b}
+      - --gpu-memory-utilization=${LLM_GPU_MEMORY:-0.45} # share of one GPU
+      - --max-model-len=8192
+    environment:
+      HF_HOME: /hf
+      HF_HUB_OFFLINE: "1" # download the model first, see README.md
+      # The image asks for CUDA 12.8; a 550 driver (CUDA 12.4) runs it with this check off
+      NVIDIA_DISABLE_REQUIRE: "1"
+    volumes:
+      - ${HF_HOME:?set HF_HOME in .env}/hub:/hf/hub:ro # models only, not the Hugging Face token
+    ports:
+      - "127.0.0.1:${LLM_PORT:-8210}:8000" # this machine only
+    ipc: host
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["${LLM_GPU:-0}"]
+              capabilities: [gpu]
+
+volumes:
+  pgdata:
