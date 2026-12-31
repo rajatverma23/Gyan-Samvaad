@@ -1,39 +1,17 @@
-# Gyan Samvaad bot
+# Gyan Samvaad app
 
-The WhatsApp bot, the earlier web UI and the backend they ask. The [website](../website/README.md)
-is separate and does not need anything here.
+The app for laptops and phones: Android, iPhone/iPad, Windows, macOS and Linux. It shows the
+[website](../website/README.md)'s screens and gets its answers, accounts, history, ratings and voice
+from the website's server, so it needs internet and a reachable site.
 
-| Folder | Holds |
+Being built, one step at a time:
+
+| Step | |
 |---|---|
-| [`yoga_models/yoga_rag_app_no_mongo_ii_eng_hin_latest/`](yoga_models/yoga_rag_app_no_mongo_ii_eng_hin_latest/README.md) | the backend in use now; it reads the questions from [`data/`](../data/) at the top |
-| [`yoga_whatsapp/krishisathi_whatsapp_bot-yogabot/`](yoga_whatsapp/krishisathi_whatsapp_bot-yogabot/README.md) | the WhatsApp bot |
-| [`yoga-bot-web/`](yoga-bot-web/README.md) | the earlier web UI |
-| `yoga_models/` (other folders) | older versions of the backend, kept for reference |
-| `tools/` | export of broken references for correction by hand |
-| `tests/` | tests for the fixes to this code |
+| C1 | sign-in for apps on the server |
+| C2 | the app itself, built for Linux |
+| C3 | Android |
+| C4 | Windows, macOS and iPhone/iPad |
+| C5 | releases and installing |
 
-## Run
-
-Start the [backend](yoga_models/yoga_rag_app_no_mongo_ii_eng_hin_latest/README.md) first, then the
-[WhatsApp bot](yoga_whatsapp/krishisathi_whatsapp_bot-yogabot/README.md) or the
-[web UI](yoga-bot-web/README.md).
-
-## Broken references
-
-```bash
-python3 app/tools/export_bad_references.py
-```
-
-lists the Haṭha Yoga entries with broken references in `data/hatha_references_to_fix.csv`, keeping
-anything already typed into it. The website imports the corrections from that sheet.
-
-## Tests
-
-From the repository root:
-
-```bash
-python3 -m pytest app/tests
-```
-
-They need Python with `pytest`, `numpy` and `PyYAML`, and Node for the WhatsApp bot (run `npm install`
-in its folder first). The Docker tests only read the files.
+The earlier WhatsApp bot and web UI are in [`legacy/`](../legacy/README.md).

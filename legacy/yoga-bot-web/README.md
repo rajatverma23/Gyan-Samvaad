@@ -5,7 +5,7 @@ Web-based FastAPI frontend for the Jñāna Saṃvāda RAG bot. Replaces the What
 ## Setup
 
 ```bash
-cd app/yoga-bot-web
+cd legacy/yoga-bot-web
 python -m venv .venv
 source .venv/bin/activate   # or .venv\Scripts\activate on Windows
 pip install -r requirements.txt

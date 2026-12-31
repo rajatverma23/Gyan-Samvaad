@@ -1,6 +1,6 @@
 """List the Haṭha Yoga entries with broken references, for correction by hand.
 
-    python3 app/tools/export_bad_references.py
+    python3 legacy/tools/export_bad_references.py
 
 Run it again after the data is corrected: it lists only what is still broken,
 and keeps anything already typed into the corrected_ columns.
