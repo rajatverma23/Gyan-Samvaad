@@ -54,7 +54,7 @@ def count(model, *where):
 
 
 def test_looking_creates_nobody(client):
-    assert me(client) == {"signed_in": False, "email": None, "guest_questions": 0}
+    assert me(client) == {"signed_in": False, "email": None, "guest_questions": 0, "speech": False}
     assert titles(client) == []
     assert count(User) == 0 and client.guest_token is None
 
@@ -78,7 +78,7 @@ def test_a_guest_is_remembered_from_the_first_question(client):
 def test_register_stores_a_hash_and_signs_in(client):
     register(client, email="  Asha@Example.ORG ")
 
-    assert me(client) == {"signed_in": True, "email": EMAIL, "guest_questions": 0}
+    assert me(client) == {"signed_in": True, "email": EMAIL, "guest_questions": 0, "speech": False}
     with Session(get_engine()) as session:
         user = session.scalar(select(User))
         assert user.role == "user" and user.password_hash.startswith("$argon2") and PASSWORD not in user.password_hash

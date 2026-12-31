@@ -11,7 +11,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from gyan_app import accounts, feedback, history
+from gyan_app import accounts, feedback, history, speech
 from gyan_app.auth import Throttle, Visitor, address, get_visitor, new_token
 from gyan_app.chat import UnknownConversation, ask
 from gyan_app.config import Settings, get_settings
@@ -48,6 +48,7 @@ app.add_middleware(
 app.include_router(accounts.router)
 app.include_router(history.router)
 app.include_router(feedback.router)
+app.include_router(speech.router)
 
 
 @app.middleware("http")

@@ -54,6 +54,7 @@ class Me(BaseModel):
     signed_in: bool
     email: str | None
     guest_questions: int  # asked on this device as a guest, and not yet in any account
+    speech: bool  # voice is set up: the app shows the microphone and the play button
 
 
 class SignedIn(BaseModel):
@@ -80,6 +81,7 @@ def describe(db: Session, account: User | None, guest: User | None) -> Me:
         signed_in=account is not None,
         email=account.email if account else None,
         guest_questions=guest_question_count(db, guest),
+        speech=bool(get_settings().speech_url),
     )
 
 

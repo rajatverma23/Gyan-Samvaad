@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     llm_base_url: str = ""  # empty: stored answers are returned without the model
     llm_timeout: float = 30  # seconds
     similarity_threshold: float = Field(0.72, ge=0, le=1)
+    speech_url: str = ""  # the app's speech service; empty: no voice
+    speech_timeout: float = 600  # seconds: reading a long answer takes minutes on a busy GPU
 
     session_days: int = Field(30, ge=1)  # how long a sign-in or guest lasts after its last use
     questions_per_minute: int = Field(30, ge=1)  # from one address

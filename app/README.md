@@ -6,11 +6,12 @@ servers. It reads the same question files, in [`data/`](../data/).
 
 | Folder | Holds |
 |---|---|
-| `server/` | the app server: API, database tables, import of `data/`, answering |
+| `server/` | the app server: API, database tables, import of `data/`, answering, voice |
+| `speech/` | the app server's speech service: speech to text and text to speech |
 | `client/` | the app (from step C3) |
-| `compose.yaml` | the app server's database and answer model |
+| `compose.yaml` | the app server's database, answer model and speech service |
 
-Being built, one step at a time: C1 server (done), C2 voice, C3 the app and a Linux build, C4 Android,
+Being built, one step at a time: C1 server (done), C2 voice (done), C3 the app and a Linux build, C4 Android,
 C5 Windows, macOS and iPhone/iPad, C6 deploying and releases.
 
 ## Server setup
@@ -47,6 +48,28 @@ model writes the answer from that one entry; references come from the data.
 
 After `data/` changes, run the import again.
 
+## Voice
+
+The app server can write down a spoken question and read an answer aloud, with its own speech service
+(about 11 GB of one GPU; set `SPEECH_GPU`):
+
+```bash
+docker compose --profile speech up -d speech   # the first start takes a few minutes
+```
+
+Then set `SPEECH_URL=http://127.0.0.1:8310` in `.env` and restart the server. `GET /api/me` then says
+`speech: true`, and the app shows the microphone.
+
+| Language | Speech to text | Text to speech |
+|---|---|---|
+| Hindi | Shrutam-2 (`bharatgenai/Shrutam-2`) | Sooktam 2 (`bharatgenai/sooktam2`) |
+| English | whisper-large-v3-turbo (`openai/whisper-large-v3-turbo`) | Sooktam 2 |
+
+These are the same downloaded models as the website's, read from `HF_HOME` (see the website's README to
+download them), but this is a separate service with its own GPU memory. No audio is stored. Answers
+are read with their Sanskrit verse, and numbers are spoken as words. Only the device that asked can have
+an answer read. Each address may make 20 voice requests a minute.
+
 ## Sign-in with tokens
 
 The app keeps two tokens, as a phone app should, instead of cookies:
@@ -69,12 +92,14 @@ minute; five wrong passwords for an email block it for 15 minutes.
 | Request | |
 |---|---|
 | `POST /api/chat` | `question`, `language` (`en`, `hi`), `input_mode`, `conversation_id` |
-| `GET /api/me` | `signed_in`, `email`, `guest_questions` |
+| `GET /api/me` | `signed_in`, `email`, `guest_questions`, `speech` |
 | `POST /api/auth/register`, `POST /api/auth/login` | `email`, `password`, `keep_guest_chats` |
 | `POST /api/auth/logout` | |
 | `DELETE /api/account` | `password` |
 | `GET /api/conversations`, `GET`/`DELETE /api/conversations/{id}`, `DELETE /api/conversations` | history |
 | `PUT`/`DELETE /api/messages/{id}/feedback` | `rating` (1 or -1), `comment` |
+| `POST /api/speech/transcribe?language=hi\|en` | the recording as the body (webm, ogg, mp4, m4a, wav and others, up to 5 MB and a minute); returns `text` |
+| `POST /api/messages/{id}/speech` | the answer read aloud, as WAV |
 | `GET /api/health` | |
 
 Forgotten password: `.venv/bin/python -m gyan_app.accounts set-password EMAIL`.
@@ -89,5 +114,5 @@ They use the database `gyan_app_test`, not `gyan_app`, with stand-ins for the mo
 
 ## Where the code came from
 
-The answering, import and history code started as a copy of the website's, and now changes on its own:
+The answering, import, history and voice code, and the speech service, started as a copy of the website's, and now changes on its own:
 a fix in one product does not reach the other.
