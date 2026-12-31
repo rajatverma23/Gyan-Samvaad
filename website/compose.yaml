@@ -8,7 +8,10 @@ services:
   # The API, which also serves the built page
   api:
     profiles: [site]
-    build: .
+    build:
+      context: .
+      additional_contexts:
+        data: ../data # the question files, shared with the bot
     image: gyan-samvaad-web
     restart: unless-stopped
     environment:

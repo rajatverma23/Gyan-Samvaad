@@ -27,7 +27,7 @@ BOOKS = {
 
 
 def load(source):
-    with open(BACKEND / "data" / BOOKS[source][0], encoding="utf-8") as f:
+    with open(BACKEND.parents[2] / "data" / BOOKS[source][0], encoding="utf-8") as f:
         return [{**engine._parse_yoga_entry(json.loads(line)), "source": source} for line in f if line.strip()]
 
 

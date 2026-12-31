@@ -64,8 +64,8 @@ curl -X POST http://localhost:8006/chat/ \
 | `rag_engine_yoga_sutras.py` | models, search, answer format; the 0.72 threshold is `SIM_THRESHOLD` here |
 | `prompt_yoga_sutras.py` | prompts |
 | `client_yoga_sutras.py` | command-line client |
-| `data/` | the questions and answers (`.jsonl`) |
+| `../../../data/` | the questions and answers (`.jsonl`), shared with the website; `YOGA_DATA_DIR` can point elsewhere |
 
 Broken Haṭha Yoga references are listed for correction in
-[`app/tools/hatha_references_to_fix.csv`](../../tools/hatha_references_to_fix.csv). The website
-imports its own copy from `website/data/`.
+[`data/hatha_references_to_fix.csv`](../../../data/hatha_references_to_fix.csv), which the website
+imports too.

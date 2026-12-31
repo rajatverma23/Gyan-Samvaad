@@ -2,7 +2,6 @@
 *
 !backend
 !frontend
-!data
 backend/tests
 **/.venv
 **/node_modules

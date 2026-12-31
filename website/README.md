@@ -138,9 +138,9 @@ cd backend
 ```
 
 It reads the two `.jsonl` files and the corrections typed into
-[`data/hatha_references_to_fix.csv`](data/hatha_references_to_fix.csv), all in [`data/`](data/). This
-is the website's own copy of the question data; the bot in [`app/`](../app/README.md) keeps its own.
-Run it again after either
+[`hatha_references_to_fix.csv`](../data/hatha_references_to_fix.csv), all in [`data/`](../data/) at
+the top of the repository, which the bot in [`app/`](../app/README.md) uses too. Run it again after
+either
 changes: only new and changed data is written and embedded, entries edited by an admin are left alone,
 and nothing is deleted. Once an entry has been saved on the [admin page](#admin-page), later changes to
 it in the files or the sheet are not applied.

@@ -11,7 +11,7 @@ services:
       - "8006:8006"
     volumes:
       - ./logs:/workspace/yoga_rag_app/logs
-      - ./data:/workspace/yoga_rag_app/data
+      - ../../../data:/workspace/yoga_rag_app/data:ro # shared with the website
       # Models are cached on the host, in the user's own Hugging Face cache
       - ${HF_HOME:-${HOME}/.cache/huggingface}:/hf_cache
     # Run as the host user, so the cache does not fill with root-owned files

@@ -13,10 +13,9 @@ import re
 from collections import Counter
 from pathlib import Path
 
-APP = Path(__file__).resolve().parents[1]
-DATA = APP / "yoga_models" / "yoga_rag_app_no_mongo_ii_eng_hin_latest" / "data" / "HathaYogaPradipika.jsonl"
-# The website imports its own copy, website/data/hatha_references_to_fix.csv
-OUTPUT = Path(__file__).resolve().parent / "hatha_references_to_fix.csv"
+DATA_DIR = Path(__file__).resolve().parents[2] / "data"  # shared with the website
+DATA = DATA_DIR / "HathaYogaPradipika.jsonl"
+OUTPUT = DATA_DIR / "hatha_references_to_fix.csv"  # the website imports the corrections from here
 
 UUID = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
 PATANJALI_ID = "2d6a454c-ee2c-4ee8-8093-e98e392ccb2e"

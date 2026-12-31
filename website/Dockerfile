@@ -1,5 +1,5 @@
 # The website: the page, the API, and the question files it imports.
-# Built from this folder (see compose.yaml).
+# Built from this folder, plus the shared data/ folder (see compose.yaml).
 
 FROM node:22-slim AS page
 WORKDIR /build
@@ -21,7 +21,7 @@ RUN useradd --create-home app && mkdir /hf && chown app /hf
 
 COPY backend/ ./
 COPY --from=page /build/dist /srv/website/frontend/dist
-COPY data/ /srv/website/data/
+COPY --from=data . /srv/data/
 
 USER app
 ENV HF_HOME=/hf HF_HUB_OFFLINE=1 PYTHONDONTWRITEBYTECODE=1

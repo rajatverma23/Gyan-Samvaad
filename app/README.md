@@ -5,7 +5,7 @@ is separate and does not need anything here.
 
 | Folder | Holds |
 |---|---|
-| [`yoga_models/yoga_rag_app_no_mongo_ii_eng_hin_latest/`](yoga_models/yoga_rag_app_no_mongo_ii_eng_hin_latest/README.md) | the backend in use now, and the bot's copy of the question data |
+| [`yoga_models/yoga_rag_app_no_mongo_ii_eng_hin_latest/`](yoga_models/yoga_rag_app_no_mongo_ii_eng_hin_latest/README.md) | the backend in use now; it reads the questions from [`data/`](../data/) at the top |
 | [`yoga_whatsapp/krishisathi_whatsapp_bot-yogabot/`](yoga_whatsapp/krishisathi_whatsapp_bot-yogabot/README.md) | the WhatsApp bot |
 | [`yoga-bot-web/`](yoga-bot-web/README.md) | the earlier web UI |
 | `yoga_models/` (other folders) | older versions of the backend, kept for reference |
@@ -24,9 +24,8 @@ Start the [backend](yoga_models/yoga_rag_app_no_mongo_ii_eng_hin_latest/README.m
 python3 app/tools/export_bad_references.py
 ```
 
-lists the Haṭha Yoga entries with broken references in `tools/hatha_references_to_fix.csv`, keeping
-anything already typed into it. The website keeps its own sheet in `website/data/`; copy corrections
-there too if the website should use them.
+lists the Haṭha Yoga entries with broken references in `data/hatha_references_to_fix.csv`, keeping
+anything already typed into it. The website imports the corrections from that sheet.
 
 ## Tests
 

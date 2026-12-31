@@ -35,10 +35,16 @@ class YogaSutraRAGEngine:
     # Similarity threshold for including results
     SIM_THRESHOLD = 0.72
     
-    # Yoga text JSONL paths
+    # Yoga text JSONL paths: data/ at the top of the repository, shared with the website.
+    # In Docker, docker-compose.yml mounts that folder as data/ next to this file.
+    _HERE = os.path.dirname(os.path.abspath(__file__))
+    DATA_DIR = os.environ.get("YOGA_DATA_DIR") or (
+        os.path.join(_HERE, "data") if os.path.isdir(os.path.join(_HERE, "data"))
+        else os.path.join(_HERE, "..", "..", "..", "data")
+    )
     YOGA_TEXT_FILES = {
-        "patanjali": "data/Patanjali.jsonl",
-        "hatha_pradipika": "data/HathaYogaPradipika.jsonl"
+        "patanjali": os.path.join(DATA_DIR, "Patanjali.jsonl"),
+        "hatha_pradipika": os.path.join(DATA_DIR, "HathaYogaPradipika.jsonl")
     }
     
     def __init__(self):
