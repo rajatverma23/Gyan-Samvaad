@@ -8,9 +8,7 @@ services:
   # The API, which also serves the built page
   api:
     profiles: [site]
-    build:
-      context: ..
-      dockerfile: gyan-samvaad/Dockerfile
+    build: .
     image: gyan-samvaad-web
     restart: unless-stopped
     environment:

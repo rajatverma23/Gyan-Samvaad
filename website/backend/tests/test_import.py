@@ -2,11 +2,11 @@
 
 import csv
 import hashlib
-import importlib.util
 import json
 import shutil
 from collections import Counter
 from datetime import datetime, timezone
+from pathlib import Path
 
 import pytest
 from alembic import command
@@ -51,13 +51,9 @@ def session(migrations):
 
 @pytest.fixture
 def corrections(tmp_path):
-    """The sheet as first exported, not the tracked one, which gets filled in over time."""
-    spec = importlib.util.spec_from_file_location("export_tool", importer.ROOT / "tools" / "export_bad_references.py")
-    export_tool = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(export_tool)
-    path = tmp_path / "fixes.csv"
-    export_tool.export(output=path)
-    return path
+    """The sheet as first exported (by app/tools/export_bad_references.py), not the tracked one,
+    which gets filled in over time."""
+    return shutil.copy(Path(__file__).parent / "data" / "hatha_references_as_exported.csv", tmp_path / "fixes.csv")
 
 
 @pytest.fixture

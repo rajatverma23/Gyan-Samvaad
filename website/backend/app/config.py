@@ -1,4 +1,4 @@
-"""Settings, read from the environment and from gyan-samvaad/.env."""
+"""Settings, read from the environment and from website/.env."""
 
 from functools import lru_cache
 from pathlib import Path

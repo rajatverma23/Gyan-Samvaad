@@ -3,34 +3,17 @@
 Questions and answers on the yoga texts, the Patañjali Yoga Sūtra and the Haṭha Yoga Pradīpikā,
 in English and Hindi.
 
-The website is in `gyan-samvaad/`. The other folders hold the earlier WhatsApp bot, web UI and
-backends.
-
-## Folders
+The repository has two separate parts. Neither uses files from the other; each has its own copy of
+the question data.
 
 | Folder | Holds |
 |---|---|
-| [`gyan-samvaad/`](gyan-samvaad/README.md) | **the website**: chat page, voice, accounts and history, ratings, admin page, chat API, database, data import, deployment |
-| [`yoga_models/yoga_rag_app_no_mongo_ii_eng_hin_latest/`](yoga_models/yoga_rag_app_no_mongo_ii_eng_hin_latest/README.md) | the backend in use now, and the question data |
-| [`yoga_whatsapp/krishisathi_whatsapp_bot-yogabot/`](yoga_whatsapp/krishisathi_whatsapp_bot-yogabot/README.md) | the WhatsApp bot |
-| [`yoga-bot-web/`](yoga-bot-web/README.md) | the earlier web UI |
-| `yoga_models/` (other folders) | older versions of the backend, kept for reference |
-| `tools/` | export of broken references for correction by hand |
-| `tests/` | tests for the fixes to the older code |
-| `docs/` | the references to correct |
+| [`website/`](website/README.md) | **the website**: chat page, voice, accounts and history, ratings, admin page, chat API, database, data import, deployment |
+| [`app/`](app/README.md) | the bot-based code: the WhatsApp bot, the earlier web UI, the backends they use, and their tests |
+
+`docs/` holds local notes only and is not in git.
 
 ## Start here
 
-- To run or work on the website, follow [`gyan-samvaad/README.md`](gyan-samvaad/README.md#deploying).
-- To run the current bot, start the [backend](yoga_models/yoga_rag_app_no_mongo_ii_eng_hin_latest/README.md)
-  first, then the [WhatsApp bot](yoga_whatsapp/krishisathi_whatsapp_bot-yogabot/README.md)
-  or the [web UI](yoga-bot-web/README.md).
-
-## Tests for the older code
-
-```bash
-python3 -m pytest tests
-```
-
-They need Python with `pytest`, `numpy` and `PyYAML`, and Node for the WhatsApp bot (run `npm install`
-in its folder first). The Docker tests only read the files.
+- To run or work on the website, follow [`website/README.md`](website/README.md#deploying).
+- To run the WhatsApp bot or the earlier web UI, follow [`app/README.md`](app/README.md).

@@ -1,0 +1,12 @@
+# Send only what the Dockerfile copies. Nothing else, and above all no .env.
+*
+!backend
+!frontend
+!data
+backend/tests
+**/.venv
+**/node_modules
+**/dist
+**/__pycache__
+**/.pytest_cache
+**/.env*

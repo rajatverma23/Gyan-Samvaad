@@ -3,7 +3,7 @@
 The API that the WhatsApp bot and the small web UI use. It answers questions on the
 Patañjali Yoga Sūtra and the Haṭha Yoga Pradīpikā in English and Hindi.
 
-The new website in [`gyan-samvaad/`](../../gyan-samvaad/README.md) replaces it step by step.
+The new website in [`website/`](../../../website/README.md) replaces it step by step.
 
 ## What it does
 
@@ -67,4 +67,5 @@ curl -X POST http://localhost:8006/chat/ \
 | `data/` | the questions and answers (`.jsonl`) |
 
 Broken Haṭha Yoga references are listed for correction in
-[`docs/hatha_references_to_fix.csv`](../../docs/hatha_references_to_fix.csv).
+[`app/tools/hatha_references_to_fix.csv`](../../tools/hatha_references_to_fix.csv). The website
+imports its own copy from `website/data/`.

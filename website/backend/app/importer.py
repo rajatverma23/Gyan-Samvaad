@@ -21,9 +21,8 @@ from app.embeddings import Embedder
 from app.models import Embedding, Entry, Source
 from app.references import parse_reference
 
-ROOT = Path(__file__).resolve().parents[3]
-DATA = ROOT / "yoga_models" / "yoga_rag_app_no_mongo_ii_eng_hin_latest" / "data"
-CORRECTIONS = ROOT / "docs" / "hatha_references_to_fix.csv"  # corrections for the Haṭha file
+DATA = Path(__file__).resolve().parents[2] / "data"  # website/data
+CORRECTIONS = DATA / "hatha_references_to_fix.csv"  # corrections for the Haṭha file
 
 FILES = {"patanjali": "Patanjali.jsonl", "hatha": "HathaYogaPradipika.jsonl"}
 # code: English name, Hindi name, what a verse is called

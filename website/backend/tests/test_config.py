@@ -5,7 +5,7 @@ from app.config import ENV_FILE, Settings
 
 
 def test_env_file_is_in_the_project_folder():
-    assert ENV_FILE.parent.name == "gyan-samvaad"
+    assert ENV_FILE.parent.name == "website"
 
 
 def test_defaults(monkeypatch):

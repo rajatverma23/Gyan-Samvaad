@@ -1,6 +1,6 @@
 """List the Haṭha Yoga entries with broken references, for correction by hand.
 
-    python3 tools/export_bad_references.py
+    python3 app/tools/export_bad_references.py
 
 Run it again after the data is corrected: it lists only what is still broken,
 and keeps anything already typed into the corrected_ columns.
@@ -13,9 +13,10 @@ import re
 from collections import Counter
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "yoga_models" / "yoga_rag_app_no_mongo_ii_eng_hin_latest" / "data" / "HathaYogaPradipika.jsonl"
-OUTPUT = ROOT / "docs" / "hatha_references_to_fix.csv"
+APP = Path(__file__).resolve().parents[1]
+DATA = APP / "yoga_models" / "yoga_rag_app_no_mongo_ii_eng_hin_latest" / "data" / "HathaYogaPradipika.jsonl"
+# The website imports its own copy, website/data/hatha_references_to_fix.csv
+OUTPUT = Path(__file__).resolve().parent / "hatha_references_to_fix.csv"
 
 UUID = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
 PATANJALI_ID = "2d6a454c-ee2c-4ee8-8093-e98e392ccb2e"

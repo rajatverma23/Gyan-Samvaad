@@ -1,6 +1,6 @@
 """Voice: write down a spoken question, and read an answer aloud.
 
-The models run in the speech service (gyan-samvaad/speech/). No audio is stored. Only the person who
+The models run in the speech service (website/speech/). No audio is stored. Only the person who
 asked can have an answer read, so the site cannot be used to speak any text.
 """
 
