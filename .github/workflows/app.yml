@@ -1,11 +1,14 @@
 # Builds the app (app/client) for Windows, macOS and iOS, which can't be built on a Linux machine,
 # and checks that each one starts. Linux and Android are built locally (app/client/build/).
 # The builds are unsigned; the files are kept as this run's artifacts for 14 days.
+# A tag app-vX.Y.Z also makes a draft release with the Windows and macOS files (see app/README.md,
+# "Releasing"); the Linux and Android files are added to it from the machine that builds them.
 name: app
 
 on:
   push:
     branches: [app, main]
+    tags: ['app-v*'] # paths are not checked for tags
     paths: ['app/client/**', '.github/workflows/app.yml']
   workflow_dispatch:
 
@@ -181,3 +184,44 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: shots-ios, retention-days: 14, path: app/client/shots/, if-no-files-found: ignore }
+
+  release:
+    name: draft release
+    if: startsWith(github.ref, 'refs/tags/app-v')
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # the only job that may write: it makes the draft release
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: '{windows-x64,macos-universal}'
+          path: files
+          merge-multiple: true
+      - name: Make the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version=${TAG#app-v}
+          built=$(jq -r .version app/client/src-tauri/tauri.conf.json)
+          [ "$version" = "$built" ] || { echo "the tag says $version, tauri.conf.json says $built"; exit 1; }
+          notes=app/release-notes/$version.md
+          [ -f "$notes" ] || { echo "$notes is missing"; exit 1; }
+          # Plain names, the same pattern as the Linux and Android files
+          mkdir release
+          one() { local found; found=$(find files -type f -name "$1"); [ "$(printf '%s\n' "$found" | grep -c .)" -eq 1 ] || { echo "not exactly one $1"; exit 1; }; cp "$found" "release/$2"; }
+          one '*.msi' "gyan-samvaad-$version-windows-x64.msi"
+          one '*-setup.exe' "gyan-samvaad-$version-windows-x64-setup.exe"
+          one '*.dmg' "gyan-samvaad-$version-macos-universal.dmg"
+          ls -l release
+          assets=(release/*)
+          gh release create "$TAG" --draft --verify-tag --title "Gyan Samvaad app $version" \
+            --notes-file "$notes" "${assets[@]}"

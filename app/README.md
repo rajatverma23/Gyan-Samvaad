@@ -12,7 +12,11 @@ servers. It reads the same question files, in [`data/`](../data/).
 | `compose.yaml` | the app server's database, answer model and speech service |
 
 Being built, one step at a time: C1 server (done), C2 voice (done), C3 the app and a Linux build (done), C4 Android (done),
-C5 Windows, macOS and iPhone/iPad (done), C6 deploying and releases.
+C5 Windows, macOS and iPhone/iPad (done), C6 the public server and the first release (done).
+
+The public server is **https://gyan-samvaad.tailae7d65.ts.net**; the downloads are on the
+[releases page](https://github.com/rajatverma23/Gyan-Samvaad/releases). What the server keeps:
+[PRIVACY.md](PRIVACY.md).
 
 To test the app by hand on a phone or computer, see [TESTING.md](TESTING.md).
 
@@ -112,7 +116,8 @@ One app for Android, iPhone/iPad, Windows, macOS and Linux, made with Tauri 2: t
 (in `client/src/`), shown in the device's own web view, and they talk only to the app server. Its ID is
 `io.github.rajatverma23.gyansamvaad`.
 
-- **First start:** the app asks for the server's address and checks that an app server answers there.
+- **First start:** the app asks for the server's address, with the public server's filled in
+  (`client/.env.production`), and checks that an app server answers there.
   The address must be `https://`, except a server on the same device (`http://localhost` or
   `http://127.0.0.1`), for testing. It can be changed later under Account; another server means
   signing out and a cleared screen, because accounts and chats belong to one server.
@@ -160,7 +165,7 @@ build/android.sh build   # dist-android/
 | File | What it is |
 |---|---|
 | `gyan-samvaad-0.1.0.apk` | the app, for installing on a phone (about 10 MB) |
-| `gyan-samvaad-0.1.0.aab` | the same, in the form the Play Store takes (C6) |
+| `gyan-samvaad-0.1.0.aab` | the same, in the form the Play Store takes (not released for now) |
 | `gyan-samvaad-0.1.0-lan-test.apk` | the **test app**, see below |
 
 Both APKs hold the code for 64-bit and 32-bit ARM phones, need Android 7 or newer, and ask for the
@@ -213,7 +218,7 @@ The files and screenshots are the run's artifacts (at the bottom of the run's pa
   to run it at all.
 - iOS runs only in the simulator; a real iPhone or iPad needs an Apple Developer account.
 
-Releases with signing are C6. The iOS Xcode project (`src-tauri/gen/apple`) is made fresh by each run
+Signing needs paid Apple and Microsoft developer accounts. The iOS Xcode project (`src-tauri/gen/apple`) is made fresh by each run
 (`tauri ios init`), because it can only be made on a Mac. The app's own iOS and macOS settings are in
 `src-tauri/Info.ios.plist` and `src-tauri/Info.plist` (the sentence shown when asking for the
 microphone); Tauri adds them to the app. On Windows and macOS the system's web view asks for the
@@ -223,6 +228,99 @@ microphone itself.
 
 `client/icon.svg`: ज्ञ on a saffron circle. To change it, replace that file (square, 1024 × 1024) and run
 `build/linux.sh icons`, which makes every size for every platform in `client/src-tauri/icons/`.
+
+## Running the public server
+
+The public server runs in Docker on one machine, with no root needed and no port open to the
+internet: Tailscale Funnel connects out and brings HTTPS in, with a real certificate, at
+`https://gyan-samvaad.<tailnet>.ts.net`.
+
+| Service | What it does |
+|---|---|
+| `api` | the app server (`server/Dockerfile`); this machine reaches it at `127.0.0.1:8110` |
+| `funnel` | Tailscale, in userspace mode: the public HTTPS address, passed on to `api` and nothing else (`deploy/funnel.json`) |
+| `db` | the database, on `127.0.0.1:5434` |
+| `llm`, `speech` | the answer model and voice, each on one GPU |
+| `backup` | the database saved once a day to `backups/` |
+
+`funnel` is on a network of its own with `api` (`edge`), so it can't reach the database or the models.
+The app server believes `X-Forwarded-For` only from `funnel`, so its limits count each visitor's real
+address. The app server also refuses request bodies over 6 MB, as there is no web server in front of
+it.
+
+**Once, in Tailscale** (a free account):
+
+1. In the [admin console](https://login.tailscale.com/admin/dns), under DNS, turn on MagicDNS and
+   HTTPS certificates.
+2. In [Access controls](https://login.tailscale.com/admin/acls/file), allow Funnel for the server's
+   tag:
+   ```json
+   "tagOwners": { "tag:gyan-app": ["autogroup:admin"] },
+   "nodeAttrs": [ { "target": ["tag:gyan-app"], "attr": ["funnel"] } ],
+   ```
+3. Under [Settings → Keys](https://login.tailscale.com/admin/settings/keys), generate an auth key:
+   not reusable, not ephemeral, tagged `tag:gyan-app`. Put it in `.env` as `TS_AUTHKEY=...`.
+   It's used for the first start only. The sign-in is then kept in the `tailscale` volume, and the
+   line can be removed.
+
+**Starting and stopping.** In `.env`, set `COMPOSE_PROFILES=server,llm,speech`, choose two GPUs
+with room (`LLM_GPU` about 20 GB, `SPEECH_GPU` about 11 GB; see `nvidia-smi`), then:
+
+```bash
+docker compose up -d              # everything; it starts again by itself after a reboot
+docker compose ps                 # all should be Up, api and speech (healthy)
+docker compose logs -f api        # requests, with each visitor's address
+docker compose stop               # everything stops; the address stops answering
+```
+
+The first start takes a few minutes: the search model loads, the answer model starts, and Tailscale
+gets the certificate. Check it with `curl https://gyan-samvaad.<tailnet>.ts.net/api/health`. The
+host-run server from [Server setup](#server-setup) uses the same port, 8110, so don't run both.
+
+**Updating:**
+
+```bash
+git pull
+docker compose exec backup sh /backup.sh now
+docker compose up -d --build
+docker compose exec api python -m gyan_app.importer    # if the question files changed
+```
+
+**Backups and restoring.** `backups/` keeps the newest 14 daily files (`BACKUP_KEEP`), readable only
+by you. **They're on the same machine as the database, so copy them elsewhere too.**
+
+```bash
+docker compose exec backup sh /backup.sh now          # save one now
+docker compose stop api
+docker compose exec -T db pg_restore -U gyan_app -d gyan_app --clean --if-exists < backups/gyan-app-DATE-TIME.dump
+docker compose start api
+```
+
+**Moving to another machine:** copy the repository, `.env` and a backup there, and download the
+models. Start the database alone (`docker compose up -d db`) and restore. Then either copy the
+`gyan-app_tailscale` volume too, or put a new auth key in `.env`, first removing the old machine
+from Tailscale's admin console, so the address stays the same. Then run `docker compose up -d`.
+
+## Releasing
+
+1. Set the new version in `client/src-tauri/tauri.conf.json` (and `client/package.json`), and
+   write `release-notes/<version>.md`. Commit and push.
+2. Tag it: `git tag app-v<version> && git push origin app-v<version>`. The workflow builds
+   Windows and macOS and makes a **draft** release with their files.
+3. On the machine with the Android key, build and add the rest, then the checksums:
+   ```bash
+   cd client && build/linux.sh build && build/android.sh build
+   mkdir -p /tmp/release && cd /tmp/release
+   cp ".../dist-linux/Gyan Samvaad_<version>_amd64.deb"      gyan-samvaad-<version>-linux-amd64.deb
+   cp ".../dist-linux/Gyan Samvaad_<version>_amd64.AppImage" gyan-samvaad-<version>-linux-x86_64.AppImage
+   cp ".../dist-android/gyan-samvaad-<version>.apk"           gyan-samvaad-<version>-android.apk
+   gh release download app-v<version>      # the Windows and macOS files
+   sha256sum gyan-samvaad-* > SHA256SUMS
+   gh release upload app-v<version> *.deb *.AppImage *.apk SHA256SUMS
+   ```
+4. Check the draft on GitHub, then publish it.
+
+The Android test build (`-lan-test.apk`) and the Play bundle (`.aab`) aren't released.
 
 ## Tests
 

@@ -9,7 +9,7 @@ same question data.
 | Folder | Holds |
 |---|---|
 | [`website/`](website/README.md) | **the website**: chat page, voice, accounts and history, ratings, admin page, chat API, database, data import, deployment |
-| [`app/`](app/README.md) | **the app** for laptops and phones (Android, iPhone/iPad, Windows, macOS, Linux) and its own server with answers and voice; builds for every platform done (Windows, macOS and iOS on GitHub Actions, unsigned), releases in progress; separate from the website |
+| [`app/`](app/README.md) | **the app** for laptops and phones (Android, iPhone/iPad, Windows, macOS, Linux) and its own server with answers and voice; online at https://gyan-samvaad.tailae7d65.ts.net, with downloads for Android, Windows, macOS and Linux on the releases page; separate from the website |
 | [`legacy/`](legacy/README.md) | the earlier bot code, kept as an archive: the WhatsApp bot, the earlier web UI, the backends they use, and their tests |
 | [`data/`](data/) | the questions and answers (`.jsonl`) and the sheet of reference corrections, used by the website, the app and the earlier bot |
 

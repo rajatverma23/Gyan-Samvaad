@@ -51,6 +51,52 @@ app.include_router(feedback.router)
 app.include_router(speech.router)
 
 
+MAX_REQUEST_BYTES = 6_000_000  # a recording (speech.MAX_BYTES) and some room; questions are far smaller
+
+
+class LimitBody:
+    """Refuse a request body over MAX_REQUEST_BYTES, whether it says its length or not. There is no
+    web server in front of the app server to do it."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        length = dict(scope["headers"]).get(b"content-length", b"0")
+        if not length.isdigit() or int(length) > MAX_REQUEST_BYTES:
+            return await too_large(send)
+        seen = 0
+        refused = False
+
+        async def counted():
+            nonlocal seen, refused
+            if refused:
+                return {"type": "http.disconnect"}
+            message = await receive()
+            seen += len(message.get("body", b""))
+            if seen > MAX_REQUEST_BYTES:
+                refused = True
+                await too_large(send)
+                return {"type": "http.disconnect"}  # the app stops reading, as if the client had left
+            return message
+
+        async def unless_refused(message):
+            if not refused:
+                await send(message)
+
+        await self.app(scope, counted, unless_refused)
+
+
+async def too_large(send):
+    await send({"type": "http.response.start", "status": 413, "headers": [(b"content-type", b"application/json")]})
+    await send({"type": "http.response.body", "body": b'{"detail":"The request is too large."}'})
+
+
+app.add_middleware(LimitBody)  # added last, so it runs first
+
+
 @app.middleware("http")
 async def no_caching(request: Request, call_next):
     response = await call_next(request)

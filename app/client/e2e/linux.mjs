@@ -48,6 +48,14 @@ async function click(css) {
 async function type(css, text) {
   await wd('POST', `/element/${await find(css)}/value`, { text })
 }
+
+/** Empty the address box, which may hold the public server's address. */
+async function clearAddress() {
+  await run(`const box = document.querySelector('input[type="url"]');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(box, '');
+    box.dispatchEvent(new Event('input', { bubbles: true }))`)
+}
+
 /** The button whose accessible label or text is exactly this. */
 async function press(label) {
   await until(`button "${label}"`, `return [...document.querySelectorAll('button')].some(b =>
@@ -91,12 +99,13 @@ try {
     await until('the server screen', `return document.body.innerText.includes('Connect to a server')`)
     await sleep(1500) // the first paint, with the fonts
     await shot('1-server-screen')
+    const offered = await run(`return document.querySelector('input[type="url"]').value`)
+    console.log(`  offered address: ${offered || '(none)'}`)
+    await clearAddress()
     await type('input[type="url"]', 'http://example.org')
     await press('Connect')
     await until('the https rule', `return document.body.innerText.includes('must start with https://')`)
-    await run(`const box = document.querySelector('input[type="url"]');
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(box, '');
-      box.dispatchEvent(new Event('input', { bubbles: true }))`)
+    await clearAddress()
     await type('input[type="url"]', SERVER)
     await press('Connect')
     await until('the welcome screen', `return document.body.innerText.includes('Ask about yoga')`)

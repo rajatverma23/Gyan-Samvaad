@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { connect, readAddress, serverAddress } from './api.js'
+import { connect, defaultServer, readAddress, serverAddress } from './api.js'
 
-/** Where the app server is: asked on the first start, and when the server is changed. */
+/** Where the app server is: asked on the first start (with the public server filled in), and when the
+ * server is changed. */
 export default function ServerScreen({ t, onConnected, onCancel }) {
-  const [text, setText] = useState(() => serverAddress() ?? '')
+  const [text, setText] = useState(() => serverAddress() ?? defaultServer())
   const [problem, setProblem] = useState(null)
   const [busy, setBusy] = useState(false)
 

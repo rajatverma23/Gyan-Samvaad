@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+!app/client/.env.production
 .wwebjs_auth/
 .wwebjs_cache/
 

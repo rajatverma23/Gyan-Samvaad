@@ -2,6 +2,8 @@
 #   docker compose up -d                     the database
 #   docker compose --profile llm up -d       the answer model too (needs a GPU)
 #   docker compose --profile speech up -d    voice too (needs about 11 GB of a GPU)
+#   docker compose --profile server up -d    the app server in public: API, Tailscale Funnel, backups
+# A public server sets COMPOSE_PROFILES=server,llm,speech in .env; then "docker compose up -d".
 name: gyan-app
 
 services:
@@ -21,6 +23,86 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
+
+  # The app server, for running it in public. On the host, the venv runs it instead (see README.md).
+  api:
+    profiles: [server]
+    build:
+      context: ./server
+      additional_contexts:
+        data: ../data # the question files, shared with the website
+    image: gyan-app-server
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://gyan_app:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/gyan_app
+      EMBED_MODEL: ${EMBED_MODEL:-bharatgenai/Param2-Embedding-1.4B}
+      EMBED_THREADS: ${EMBED_THREADS:-16}
+      SIMILARITY_THRESHOLD: ${SIMILARITY_THRESHOLD:-0.72}
+      SESSION_DAYS: ${SESSION_DAYS:-30}
+      QUESTIONS_PER_MINUTE: ${QUESTIONS_PER_MINUTE:-30}
+      APP_ORIGINS: ${APP_ORIGINS:-tauri://localhost,http://tauri.localhost,https://tauri.localhost}
+      LLM_MODEL: ${LLM_MODEL:-openai/gpt-oss-20b}
+      LLM_TIMEOUT: ${LLM_TIMEOUT:-30}
+      # Inside Docker's network. Without the model server the stored answers are returned.
+      LLM_BASE_URL: ${SERVER_LLM_URL:-http://llm:8000/v1}
+      SPEECH_URL: ${SERVER_SPEECH_URL:-http://speech:8000} # empty: no voice
+      SPEECH_TIMEOUT: ${SPEECH_TIMEOUT:-600}
+      FUNNEL_ADDRESS: 10.200.110.10 # the only sender whose X-Forwarded-For is believed
+    volumes:
+      - ${HF_HOME:?set HF_HOME in .env}/hub:/hf/hub:ro # models only, not the Hugging Face token
+    ports:
+      - "127.0.0.1:${API_PORT:-8110}:8000" # this machine only; the public reaches it through funnel
+    networks: [default, edge]
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=5)"]
+      interval: 15s
+      timeout: 10s
+      retries: 3
+      start_period: 5m # the search model loads first
+
+  # The public HTTPS address, https://gyan-samvaad.<tailnet>.ts.net, through Tailscale Funnel.
+  # It connects out only, and passes on only HTTPS to the API (deploy/funnel.json). It is on the
+  # edge network alone, so it cannot reach the database or the models.
+  funnel:
+    profiles: [server]
+    image: tailscale/tailscale:v1.106.6
+    restart: unless-stopped
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY:-} # needed for the first start only; see README.md
+      TS_HOSTNAME: gyan-samvaad
+      TS_EXTRA_ARGS: --advertise-tags=tag:gyan-app
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: "true"
+      TS_AUTH_ONCE: "true"
+      TS_SERVE_CONFIG: /config/funnel.json
+    volumes:
+      - tailscale:/var/lib/tailscale
+      - ./deploy/funnel.json:/config/funnel.json:ro
+    networks:
+      edge:
+        ipv4_address: 10.200.110.10
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # The database saved once a day into ./backups
+  backup:
+    profiles: [server]
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      BACKUP_KEEP: ${BACKUP_KEEP:-14}
+    command: ["sh", "/backup.sh"]
+    volumes:
+      - ${BACKUP_DIR:-./backups}:/backups
+      - ./deploy/backup.sh:/backup.sh:ro
+    depends_on:
+      db:
+        condition: service_healthy
 
   # The model that writes the answers. Not started by default.
   llm:
@@ -76,3 +158,11 @@ services:
 
 volumes:
   pgdata:
+  tailscale: # the machine's Tailscale sign-in; keep it, or a new auth key is needed
+
+networks:
+  # Between funnel and the API only
+  edge:
+    ipam:
+      config:
+        - subnet: 10.200.110.0/24

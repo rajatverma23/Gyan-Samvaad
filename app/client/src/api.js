@@ -26,6 +26,10 @@ const PRIVATE = /^(10\.\d{1,3}|192\.168|172\.(1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,
 /** The private-network test build (VITE_LAN_TEST=1): it may also use plain http inside a private network. */
 export const lanTest = () => import.meta.env.VITE_LAN_TEST === '1'
 
+/** The public app server, offered on the first start (VITE_DEFAULT_SERVER, set in .env.production).
+ * The test build offers none: it is for trying another server. */
+export const defaultServer = () => (lanTest() ? '' : (import.meta.env.VITE_DEFAULT_SERVER ?? ''))
+
 /**
  * A typed address made tidy, or the reason it cannot be used: 'notAddress' or 'notSecure'.
  * Plain http is only for a server on this same device, for testing, or in the test build a

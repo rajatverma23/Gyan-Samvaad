@@ -27,10 +27,18 @@ The website and the earlier bot have their own tests: see [website/README.md](..
 
 ## 2. A server to test against
 
-The app needs an app server. If the server has a public `https://` address, use the normal app and
-skip to [section 3](#3-putting-the-app-on-a-device).
+The app needs an app server. **Usually, test against the public server,**
+`https://gyan-samvaad.tailae7d65.ts.net`, with the normal app: the app offers that address on the
+first start. Check that the server is up by opening `https://gyan-samvaad.tailae7d65.ts.net/api/health`
+in a browser. It should show `{"status":"ok","service":"gyan-samvaad-app"}`. If it doesn't, see
+[Running the public server](README.md#running-the-public-server). Then skip to
+[section 3](#3-putting-the-app-on-a-device).
 
-Without an `https://` address, use the **test build**. It's marked "(test)" and shows a red TEST sign,
+Test accounts on the public server are real accounts. Use an address you can recognise later (such
+as `test-…@example.test`), and delete them afterwards (see [section 5](#5-afterwards)).
+
+**To test against another server that has no `https://` address** (a development copy, say), use the
+**test build**. It's marked "(test)" and shows a red TEST sign,
 and it also accepts a plain `http://` address on a private network (10.x, 172.16–31.x, 192.168.x).
 For now, only Android has a test build.
 
@@ -56,16 +64,16 @@ Only run the server on the network address while you test. Anyone on that networ
 
 ## 3. Putting the app on a device
 
-The builds are unsigned by a store, so each system warns once. That's expected for now; signing
-comes with the releases (C6).
+The builds aren't signed by Apple or Microsoft, and the Android app isn't from the Play Store, so each
+system warns once. That's expected: signing needs paid developer accounts.
 
 | Device | File | How to install |
 |---|---|---|
-| Android 7 or newer | `gyan-samvaad-0.1.0-lan-test.apk` (test build) or `gyan-samvaad-0.1.0.apk`, from `client/dist-android/` | Copy it to the phone (USB, Drive, or a message to yourself) and open it. When Android says installs from this source aren't allowed, tap **Settings**, turn on **Allow from this source**, go back and tap **Install**. If Play Protect warns, tap **More details → Install anyway**. The test build installs beside the normal app. |
-| Linux (x86-64) | `.deb` or `.AppImage`, from `client/dist-linux/` | `sudo apt install ./Gyan\ Samvaad_0.1.0_amd64.deb`, or `chmod +x` the AppImage and run it. |
-| Windows 10 or 11 (x64) | `-setup.exe` or `.msi`, from the **windows-x64** artifact of the latest **app** workflow run | Run it. When SmartScreen says "Windows protected your PC", click **More info → Run anyway**. If the WebView2 runtime is missing, the installer downloads it. |
-| macOS 11 or newer | `.dmg`, from the **macos-universal** artifact | Open the dmg and drag the app to Applications. The first time, right-click the app and choose **Open**, then **Open** again. If macOS only offers to move it to the Bin, go to **System Settings → Privacy & Security** and click **Open Anyway**. |
-| iPhone or iPad | `gyan-samvaad-ios-simulator.zip`, from the **ios-simulator** artifact | Real devices need an Apple signing account (C6). On a Mac with Xcode: unzip the file, start a simulator (`open -a Simulator`), and drag the `.app` onto it. |
+| Android 7 or newer | `gyan-samvaad-0.1.0-android.apk` from the [release](https://github.com/rajatverma23/Gyan-Samvaad/releases); or from `client/dist-android/`, where the test build `-lan-test.apk` is too | Copy it to the phone (USB, Drive, or a message to yourself) and open it. When Android says installs from this source aren't allowed, tap **Settings**, turn on **Allow from this source**, go back and tap **Install**. If Play Protect warns, tap **More details → Install anyway**. The test build installs beside the normal app. |
+| Linux (x86-64) | `.deb` or `.AppImage`, from the release or `client/dist-linux/` | `sudo apt install ./Gyan\ Samvaad_0.1.0_amd64.deb`, or `chmod +x` the AppImage and run it. |
+| Windows 10 or 11 (x64) | `-setup.exe` or `.msi`, from the release, or for a newer build the **windows-x64** artifact of the latest **app** workflow run | Run it. When SmartScreen says "Windows protected your PC", click **More info → Run anyway**. If the WebView2 runtime is missing, the installer downloads it. |
+| macOS 11 or newer | `.dmg`, from the release or the **macos-universal** artifact | Open the dmg and drag the app to Applications. The first time, right-click the app and choose **Open**, then **Open** again. If macOS only offers to move it to the Bin, go to **System Settings → Privacy & Security** and click **Open Anyway**. |
+| iPhone or iPad | `gyan-samvaad-ios-simulator.zip`, from the **ios-simulator** artifact | Real devices need an Apple Developer account. On a Mac with Xcode: unzip the file, start a simulator (`open -a Simulator`), and drag the `.app` onto it. |
 
 To download an artifact, open the repository's **Actions** tab, choose the latest run of **app**, and
 scroll to **Artifacts**. You must be signed in to GitHub. Artifacts are kept for 14 days; to make a new
@@ -77,7 +85,7 @@ Tick each row on each device you test, and note anything different from what's e
 
 | # | Do | Expected |
 |---|---|---|
-| 1 | Open the app for the first time | the address screen, with nothing hidden under the status bar or notch |
+| 1 | Open the app for the first time | the address screen, with the public server filled in, and nothing hidden under the status bar or notch |
 | 2 | Enter a wrong address (for example `https://example.com`), then the right one | "No Gyan Samvaad server answered at this address…"; then the chat screen |
 | 3 | Ask in English: "What is yoga?" | an answer, with the verse and its reference |
 | 4 | Switch to हि and ask: "योग क्या है?" | the answer in Hindi, with its reference |
@@ -103,7 +111,10 @@ microphone and Listen are hidden, which is also correct.
 
 ## 5. Afterwards
 
-On the server machine:
+**After a test on the public server,** leave it running, and only remove the test data (step 3,
+with `docker compose exec db psql -U gyan_app`).
+
+**After a test on another server,** on that machine:
 
 1. **Stop the app server** (Ctrl-C), and start it again on `--host 127.0.0.1` if it's needed.
 2. **Stop the model servers** so the GPUs are free: `docker compose stop speech llm`.
