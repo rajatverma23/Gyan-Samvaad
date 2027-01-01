@@ -43,6 +43,7 @@
     "active": true,
     "targets": "all",
     "category": "Education",
+    "publisher": "Gyan Samvaad",
     "shortDescription": "Questions and answers on yoga, from the source texts",
     "longDescription": "Ask about the Patañjali Yoga Sūtra and the Haṭha Yoga Pradīpikā in English or Hindi, by typing or speaking, and get the answer with its verse and reference.",
     "icon": [
