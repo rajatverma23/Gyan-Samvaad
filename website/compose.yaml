@@ -11,7 +11,7 @@ services:
     build:
       context: .
       additional_contexts:
-        data: ../data # the question files, shared with the bot
+        data: ../data # the question files, shared with the app
     image: gyan-samvaad-web
     restart: unless-stopped
     environment:

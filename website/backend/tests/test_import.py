@@ -51,7 +51,7 @@ def session(migrations):
 
 @pytest.fixture
 def corrections(tmp_path):
-    """The sheet as first exported (by legacy/tools/export_bad_references.py), not the tracked one,
+    """The sheet as first exported (by the earlier bot's tools/export_bad_references.py), not the tracked one,
     which gets filled in over time."""
     return shutil.copy(Path(__file__).parent / "data" / "hatha_references_as_exported.csv", tmp_path / "fixes.csv")
 

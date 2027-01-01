@@ -22,8 +22,7 @@ phone's keyboard and bars, installing, and the operating system's own prompts.
 | The Linux app, end to end | `cd client && build/linux.sh && e2e/linux.sh` | the real built app against a running app server, through WebDriver: a first start, questions in both languages, a recording, Listen, an account, history and the theme ([details](README.md#tests)) |
 | Windows, macOS, iOS | GitHub Actions, workflow **app** | each build, and that the app starts and draws its first screen ([details](README.md#building-for-windows-macos-and-iphoneipad)) |
 
-The website and the earlier bot have their own tests: see [website/README.md](../website/README.md) and
-[legacy/](../legacy/).
+The website has its own tests: see [website/README.md](../website/README.md#test).
 
 ## 2. A server to test against
 

@@ -200,7 +200,7 @@ the machine's network address for the time of the test (`--host` that address in
 
 These need their own systems, so GitHub Actions builds them: the workflow
 [`.github/workflows/app.yml`](../.github/workflows/app.yml), named **app**. It runs on every push to
-`app` or `main` that changes `client/`, and by hand (Actions → app → Run workflow). First the screen
+`main` that changes `client/`, on pull requests into `main` that do, and by hand (Actions → app → Run workflow). First the screen
 tests run; then each build, and a check that the built app starts and draws its first screen, with a
 screenshot.
 

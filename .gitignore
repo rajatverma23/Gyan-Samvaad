@@ -3,8 +3,6 @@
 .env.*
 !.env.example
 !app/client/.env.production
-.wwebjs_auth/
-.wwebjs_cache/
 
 # Dependencies and junk
 venv/
@@ -16,16 +14,8 @@ __pycache__/
 *.log
 .pytest_cache/
 
-# Audio, including base64 copies
+# Audio
 audio/
 *.wav
 *.mp3
 *.ogg
-*_base64
-*base_64.txt
-Hin_F_Agri_000.txt
-Mar_F_Eng_Day11_018.txt
-
-
-# Phone numbers the bot may answer (local only)
-allowed_senders.txt

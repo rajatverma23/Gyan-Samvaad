@@ -7,8 +7,11 @@ name: app
 
 on:
   push:
-    branches: [app, main]
+    branches: [main]
     tags: ['app-v*'] # paths are not checked for tags
+    paths: ['app/client/**', '.github/workflows/app.yml']
+  pull_request:
+    branches: [main]
     paths: ['app/client/**', '.github/workflows/app.yml']
   workflow_dispatch:
 

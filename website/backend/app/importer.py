@@ -21,7 +21,7 @@ from app.embeddings import Embedder
 from app.models import Embedding, Entry, Source
 from app.references import parse_reference
 
-DATA = Path(__file__).resolve().parents[3] / "data"  # data/ at the top of the repository, shared with the bot
+DATA = Path(__file__).resolve().parents[3] / "data"  # data/ at the top of the repository, shared by the website and the app
 CORRECTIONS = DATA / "hatha_references_to_fix.csv"  # corrections for the Haṭha file
 
 FILES = {"patanjali": "Patanjali.jsonl", "hatha": "HathaYogaPradipika.jsonl"}
