@@ -1,0 +1,167 @@
+/* The admin page. Colours, buttons, dialogs and forms come from ../styles.css. */
+.admin header,
+.admin main {
+  width: min(100%, 56rem);
+  margin-inline: auto;
+  padding-inline: 1rem;
+}
+
+.admin main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  overflow: visible;
+  border: 0;
+  padding-block: 0.5rem 3rem;
+}
+
+.admin nav {
+  flex-wrap: wrap;
+  align-self: flex-start;
+  border-radius: 1.25rem;
+}
+
+.admin .card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.85rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  overflow-wrap: anywhere;
+}
+
+.admin .card.handled {
+  border-style: dashed;
+}
+
+.admin .card h2 {
+  font-size: 1.02rem;
+}
+
+.meta {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.meta .text-button {
+  padding: 0;
+  text-align: start;
+}
+
+.admin blockquote {
+  padding-inline-start: 0.75rem;
+  border-inline-start: 3px solid var(--accent);
+  white-space: pre-wrap;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.actions button,
+.actions .button,
+.filters button {
+  padding: 0.35rem 0.9rem;
+  font-size: 0.85rem;
+}
+
+.actions .button {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  text-decoration: none;
+}
+
+.check,
+.form .check {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.88rem;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.filters input[type='search'] {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.admin input[type='search'],
+.admin input[type='text'],
+.admin select,
+.admin .form textarea {
+  font: inherit;
+  color: inherit;
+  padding: 0.4rem 0.7rem;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+}
+
+.admin input[type='checkbox'] {
+  accent-color: var(--accent);
+}
+
+.admin .form textarea {
+  flex: none;
+  max-height: none;
+  resize: vertical;
+  outline: revert;
+}
+
+.admin .form textarea:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
+.entries {
+  list-style: none;
+}
+
+.entries button {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 0.5rem 0.25rem;
+  text-align: start;
+  border: 0;
+  border-block-end: 1px solid var(--line);
+  border-radius: 0;
+  overflow-wrap: anywhere;
+}
+
+.entries small {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.entries b {
+  color: var(--error);
+}
+
+.modal.editor {
+  width: min(100% - 1rem, 44rem);
+  max-height: calc(100dvh - 1rem);
+}
+
+.pair {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.pair label {
+  flex: 1;
+  min-width: 0;
+}
+
+.pair input {
+  width: 100%;
+}

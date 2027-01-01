@@ -1,0 +1,4 @@
+<resources>
+    <!-- The same as the page background (bg) in src/styles.css -->
+    <color name="app_background">#15131a</color>
+</resources>

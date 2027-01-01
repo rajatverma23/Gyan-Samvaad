@@ -1,0 +1,3 @@
+<resources>
+    <!-- app_name and main_activity_title are set in build.gradle.kts: the test app has its own -->
+</resources>

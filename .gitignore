@@ -1,0 +1,21 @@
+# Secrets and logins
+.env
+.env.*
+!.env.example
+!app/client/.env.production
+
+# Dependencies and junk
+venv/
+.venv/
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+*.log
+.pytest_cache/
+
+# Audio
+audio/
+*.wav
+*.mp3
+*.ogg

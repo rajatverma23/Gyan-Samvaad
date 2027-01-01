@@ -1,0 +1,33 @@
+# The web server in front of the site.
+# SITE_ADDRESS is ":80" (plain HTTP), a domain name (a free certificate), or an IP address
+# (a certificate of Caddy's own, which browsers warn about once).
+{
+	admin off
+	# Browsers do not name an IP address when connecting, so say which certificate to use
+	default_sni {$SITE_ADDRESS:localhost}
+}
+
+{$SITE_ADDRESS::80} {
+	encode gzip
+	request_body {
+		max_size 6MB
+	}
+
+	header {
+		Content-Security-Policy "default-src 'self'; img-src 'self' data:; media-src blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+		X-Content-Type-Options nosniff
+		Referrer-Policy same-origin
+		Permissions-Policy "microphone=(self), camera=(), geolocation=()"
+		-Server
+	}
+	@https protocol https
+	header @https Strict-Transport-Security "max-age=31536000"
+
+	# Caddy keeps the Host header and gives the API the visitor's real address
+	reverse_proxy api:8000 {
+		transport http {
+			# Reading a long answer aloud can take ten minutes on a busy GPU
+			response_header_timeout 11m
+		}
+	}
+}

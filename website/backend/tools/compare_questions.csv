@@ -1,0 +1,51 @@
+﻿language,question,expected
+en,"my blood pressure is too high, which pose can help?",hatha:1 hatha:2 hatha:7 hatha:8 hatha:9 hatha:10 hatha:11 hatha:12 hatha:13
+en,Please tell me the steps for doing the corpse pose,hatha:6
+en,"I feel very stressed, what yoga posture will calm me down?",hatha:14 hatha:15 hatha:16
+en,yoga for people who cannot pass stool properly,hatha:22 hatha:23 hatha:24 hatha:25
+en,poses that help with poor digestion,hatha:26 hatha:27
+en,can yoga help a diabetic person?,hatha:28 hatha:29
+en,something for pain in my back,hatha:41 hatha:42 hatha:43 hatha:44
+en,"what are the steps to perform the seated forward bend, paschimottanasana?",hatha:20
+en,which pose should I try to control my temper?,hatha:39
+en,yoga posture for thyroid problems,hatha:36
+en,"I have a slip disc, which asana is useful?",hatha:34
+en,does any asana help someone who stutters?,hatha:56
+en,how is the cow face pose practised?,hatha:53
+en,steps of sun salutation,
+en,"what are the advantages of the cobra pose, bhujangasana?",
+en,who wrote the Hatha Yoga Pradipika and what is it?,hatha:182
+en,total number of sutras written by Patanjali,hatha:185
+en,how would you define yoga?,patanjali:2 patanjali:3
+en,tell me sutra number 12 of Patanjali,patanjali:13
+en,give me the 30th shloka of Hatha Yoga Pradipika,hatha:93
+hi,"मेरा बीपी बहुत बढ़ा रहता है, कौन सा आसन करूँ?",hatha:1 hatha:2 hatha:7 hatha:8 hatha:9 hatha:10 hatha:11 hatha:12 hatha:13
+hi,शवासन करने का तरीका बताइए,hatha:6
+hi,तनाव दूर करने के लिए क्या योग करें?,hatha:14 hatha:15 hatha:16
+hi,"पेट साफ नहीं होता, कौन सा आसन मदद करेगा?",hatha:22 hatha:23 hatha:24 hatha:25
+hi,पाचन की गड़बड़ी के लिए योगासन,hatha:26 hatha:27
+hi,मधुमेह के रोगी को कौन सा आसन करना चाहिए?,hatha:28 hatha:29
+hi,कमर दर्द में आराम के लिए क्या करें?,hatha:41 hatha:42 hatha:43 hatha:44
+hi,पश्चिमोत्तानासन कैसे लगाते हैं?,hatha:20
+hi,गुस्सा कम करने वाला आसन कौन सा है?,hatha:39
+hi,थायराइड के लिए योग,hatha:36
+hi,कुंडलिनी जगाने के लिए किस आसन का अभ्यास करें?,hatha:40
+hi,हकलाने की समस्या में कौन सा आसन लाभदायक है?,hatha:56
+hi,गोमुखासन की विधि क्या है?,hatha:53
+hi,सूर्य नमस्कार कैसे किया जाता है?,
+hi,भुजंगासन के फायदे,
+hi,हठ योग प्रदीपिका ग्रंथ क्या है?,hatha:182
+hi,पतंजलि ने कुल कितने सूत्र लिखे हैं?,hatha:185
+hi,योग किसे कहते हैं?,patanjali:2 patanjali:3
+hi,पतंजलि का बारहवाँ सूत्र बताइए,patanjali:13
+hi,हठ योग प्रदीपिका का तीसवाँ श्लोक सुनाइए,hatha:93
+en,What is the capital of France?,
+en,How do I cook rice in a pressure cooker?,
+en,Who won the last cricket world cup?,
+en,Which medicine should I take for fever?,
+en,How can I apply for a passport?,
+hi,आज सोने का भाव क्या है?,
+hi,गेहूं की फसल में कौन सी खाद डालें?,
+hi,मोबाइल की बैटरी जल्दी खत्म क्यों होती है?,
+hi,बुखार में कौन सी दवा लेनी चाहिए?,
+hi,भारत के प्रधानमंत्री कौन हैं?,

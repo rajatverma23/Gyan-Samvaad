@@ -1,0 +1,17 @@
+fastapi==0.169.1
+uvicorn[standard]==0.58.0
+SQLAlchemy==2.1.10
+alembic==1.20.1
+psycopg[binary]==3.3.11
+pgvector==0.5.1
+argon2-cffi==25.1.0  # password hashes
+# Install torch first from the CUDA 12 index (see ../README.md); the default build needs a newer driver
+torch==2.14.1
+transformers==5.27.1
+sentence-transformers==6.3.0
+pydantic==2.14.4
+pydantic-settings==2.16.4
+httpx2==2.18.3  # calls the model server; also used by the tests
+
+# tests
+pytest==9.2.0

@@ -1,0 +1,7 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Base application theme. -->
+    <style name="Theme.gyan_samvaad" parent="Theme.Material3.DayNight.NoActionBar">
+        <!-- The app's background, behind the status and navigation bars too -->
+        <item name="android:windowBackground">@color/app_background</item>
+    </style>
+</resources>

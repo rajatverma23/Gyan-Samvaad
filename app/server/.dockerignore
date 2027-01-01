@@ -1,0 +1,7 @@
+# Send only what the Dockerfile copies. Nothing else, and above all no .env.
+*
+!requirements.txt
+!alembic.ini
+!migrations
+!gyan_app
+**/__pycache__

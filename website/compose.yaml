@@ -1,0 +1,153 @@
+# The whole site. See README.md.
+#   docker compose up -d                      the database only, for development
+#   docker compose --profile site up -d       database, website, web server and backups
+#   --profile llm, --profile speech           the answer model and voice, which need GPUs
+name: gyan-samvaad
+
+services:
+  # The API, which also serves the built page
+  api:
+    profiles: [site]
+    build:
+      context: .
+      additional_contexts:
+        data: ../data # the question files, shared with the app
+    image: gyan-samvaad-web
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://gyan:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/gyan
+      EMBED_MODEL: ${EMBED_MODEL:-bharatgenai/Param2-Embedding-1.4B}
+      EMBED_THREADS: ${EMBED_THREADS:-16}
+      SIMILARITY_THRESHOLD: ${SIMILARITY_THRESHOLD:-0.72}
+      SESSION_DAYS: ${SESSION_DAYS:-30}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      QUESTIONS_PER_MINUTE: ${QUESTIONS_PER_MINUTE:-30}
+      LLM_MODEL: ${LLM_MODEL:-openai/gpt-oss-20b}
+      LLM_TIMEOUT: ${LLM_TIMEOUT:-30}
+      # Inside Docker's network. Without the model server the stored answers are returned.
+      LLM_BASE_URL: ${SITE_LLM_URL:-http://llm:8000/v1}
+      SPEECH_URL: ${SITE_SPEECH_URL:-} # http://speech:8000 when the speech service runs
+    volumes:
+      - ${HF_HOME:?set HF_HOME in .env}/hub:/hf/hub:ro # models only, not the Hugging Face token
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=5)"]
+      interval: 10s
+      timeout: 10s
+      retries: 3
+      start_period: 5m # the search model loads first
+
+  # HTTPS and security headers, in front of the API
+  web:
+    profiles: [site]
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports:
+      # This machine only, until SITE_BIND says otherwise
+      - "${SITE_BIND:-127.0.0.1}:${HTTP_PORT:-8480}:80"
+      - "${SITE_BIND:-127.0.0.1}:${HTTPS_PORT:-8443}:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data # certificates
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # The database saved once a day into ./backups
+  backup:
+    profiles: [site]
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      BACKUP_KEEP: ${BACKUP_KEEP:-14}
+    command: ["sh", "/backup.sh"]
+    volumes:
+      - ${BACKUP_DIR:-./backups}:/backups
+      - ./deploy/backup.sh:/backup.sh:ro
+    depends_on:
+      api:
+        condition: service_healthy # the tables exist by then
+
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: gyan
+      POSTGRES_DB: gyan
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${DB_PORT:-5433}:5432" # this machine only
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gyan -d gyan"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # The model that writes the answers. Not started by default: docker compose up -d llm
+  llm:
+    profiles: [llm]
+    image: ${LLM_IMAGE:-vllm/vllm-openai:v0.10.2}
+    restart: unless-stopped
+    command:
+      - --model=${LLM_MODEL:-openai/gpt-oss-20b}
+      - --gpu-memory-utilization=${LLM_GPU_MEMORY:-0.45} # share of one GPU
+      - --max-model-len=8192
+    environment:
+      HF_HOME: /hf
+      HF_HUB_OFFLINE: "1" # download the model first, see README.md
+      # The image asks for CUDA 12.8; a 550 driver (CUDA 12.4) runs it with this check off
+      NVIDIA_DISABLE_REQUIRE: "1"
+    volumes:
+      - ${HF_HOME:?set HF_HOME in .env}/hub:/hf/hub:ro # models only, not the Hugging Face token
+    ports:
+      - "127.0.0.1:${LLM_PORT:-8200}:8000" # this machine only
+    ipc: host
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"]
+      interval: 15s
+      timeout: 10s
+      retries: 3
+      start_period: 15m
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["${LLM_GPU:-0}"]
+              capabilities: [gpu]
+
+  # Speech to text and text to speech. Not started by default: docker compose up -d speech
+  # It needs about 11 GB of one GPU.
+  speech:
+    profiles: [speech]
+    build: ./speech
+    image: gyan-samvaad-speech
+    restart: unless-stopped
+    volumes:
+      - ${HF_HOME:?set HF_HOME in .env}/hub:/hf/hub:ro # models only, not the Hugging Face token
+    ports:
+      - "127.0.0.1:${SPEECH_PORT:-8300}:8000" # this machine only
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"]
+      interval: 15s
+      timeout: 10s
+      retries: 3
+      start_period: 10m
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["${SPEECH_GPU:-0}"]
+              capabilities: [gpu]
+
+volumes:
+  pgdata:
+  caddy_data:

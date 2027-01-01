@@ -1,0 +1,29 @@
+[package]
+name = "gyan-samvaad"
+version = "0.1.0"
+description = "Gyan Samvaad: questions and answers on yoga, from the source texts"
+edition = "2021"
+rust-version = "1.85"
+publish = false
+
+[lib]
+# The library form is what Android and iOS load
+name = "gyan_samvaad_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "=2.8.1", features = [] }
+
+[dependencies]
+tauri = { version = "=2.13.1", features = [] }
+tauri-plugin-opener = "=2.7.3"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+webkit2gtk = { version = "3", features = ["v2_40"] } # the version Tauri uses
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true
