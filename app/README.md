@@ -12,7 +12,9 @@ servers. It reads the same question files, in [`data/`](../data/).
 | `compose.yaml` | the app server's database, answer model and speech service |
 
 Being built, one step at a time: C1 server (done), C2 voice (done), C3 the app and a Linux build (done), C4 Android (done),
-C5 Windows, macOS and iPhone/iPad, C6 deploying and releases.
+C5 Windows, macOS and iPhone/iPad (done), C6 deploying and releases.
+
+To test the app by hand on a phone or computer, see [TESTING.md](TESTING.md).
 
 ## Server setup
 
@@ -186,8 +188,36 @@ To install an APK: copy it to the phone, open it, and allow installing apps from
 Android asks. There is no emulator on this server, so the Android app is tried on a real phone.
 
 To reach an app server on this machine from a phone on the same network, the server must listen on
-the network address for the time of the test (`--host 10.8.1.104` instead of `127.0.0.1`), and then
-be put back.
+the machine's network address for the time of the test (`--host` that address instead of
+`127.0.0.1`), and then be put back. [TESTING.md](TESTING.md) has the steps.
+
+### Building for Windows, macOS and iPhone/iPad
+
+These need their own systems, so GitHub Actions builds them: the workflow
+[`.github/workflows/app.yml`](../.github/workflows/app.yml), named **app**. It runs on every push to
+`app` or `main` that changes `client/`, and by hand (Actions → app → Run workflow). First the screen
+tests run; then each build, and a check that the built app starts and draws its first screen, with a
+screenshot.
+
+| Job | Builds | Start check |
+|---|---|---|
+| Windows | `Gyan Samvaad_0.1.0_x64_en-US.msi` and `…_x64-setup.exe` (x64) | installs the setup silently and runs it |
+| macOS | `Gyan Samvaad_0.1.0_universal.dmg`, one app for Apple Silicon and Intel, macOS 11 or newer | opens the app |
+| iOS | the app for the iPhone simulator, iOS 15 or newer | installs and opens it in a simulator |
+
+The files and screenshots are the run's artifacts (at the bottom of the run's page), kept for 14 days.
+
+**Unsigned for now.** No Apple or Windows signing account is used, so:
+- Windows shows SmartScreen once ("More info → Run anyway").
+- macOS needs right-click → Open the first time. The app is signed ad hoc, which Apple Silicon needs
+  to run it at all.
+- iOS runs only in the simulator; a real iPhone or iPad needs an Apple Developer account.
+
+Releases with signing are C6. The iOS Xcode project (`src-tauri/gen/apple`) is made fresh by each run
+(`tauri ios init`), because it can only be made on a Mac. The app's own iOS and macOS settings are in
+`src-tauri/Info.ios.plist` and `src-tauri/Info.plist` (the sentence shown when asking for the
+microphone); Tauri adds them to the app. On Windows and macOS the system's web view asks for the
+microphone itself.
 
 ### The icon
 
@@ -201,6 +231,9 @@ cd server && .venv/bin/pytest                   # the server
 cd client && npm test                           # the screens
 cd client && build/linux.sh && e2e/linux.sh     # the real Linux app, end to end
 ```
+
+Windows, macOS and iOS are tested by the workflow above. For testing by hand, see
+[TESTING.md](TESTING.md).
 
 The server tests use the database `gyan_app_test`, not `gyan_app`, with stand-ins for the models.
 The screen tests use a stand-in server.

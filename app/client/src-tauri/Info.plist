@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Shown when the app first asks for the microphone. Tauri merges this file into the app's own. -->
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Gyan Samvaad uses the microphone to turn your spoken question into text. / ज्ञान संवाद आपके बोले गए प्रश्न को लिखित रूप में बदलने के लिए माइक्रोफ़ोन का उपयोग करता है।</string>
+</dict>
+</plist>

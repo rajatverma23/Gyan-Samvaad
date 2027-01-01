@@ -41,15 +41,36 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["deb", "appimage"],
+    "targets": "all",
     "category": "Education",
     "shortDescription": "Questions and answers on yoga, from the source texts",
     "longDescription": "Ask about the Patañjali Yoga Sūtra and the Haṭha Yoga Pradīpikā in English or Hindi, by typing or speaking, and get the answer with its verse and reference.",
-    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
     "linux": {
       "deb": {
-        "depends": ["gstreamer1.0-plugins-base", "gstreamer1.0-plugins-good"]
+        "depends": [
+          "gstreamer1.0-plugins-base",
+          "gstreamer1.0-plugins-good"
+        ]
       }
+    },
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      }
+    },
+    "macOS": {
+      "minimumSystemVersion": "11.0",
+      "signingIdentity": "-"
+    },
+    "iOS": {
+      "minimumSystemVersion": "15.0"
     }
   }
 }

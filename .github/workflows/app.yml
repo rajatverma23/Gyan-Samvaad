@@ -1,0 +1,185 @@
+# Builds the app (app/client) for Windows, macOS and iOS, which can't be built on a Linux machine,
+# and checks that each one starts. Linux and Android are built locally (app/client/build/).
+# The builds are unsigned; the files are kept as this run's artifacts for 14 days.
+name: app
+
+on:
+  push:
+    branches: [app, main]
+    paths: ['app/client/**', '.github/workflows/app.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+    working-directory: app/client
+
+env:
+  NODE_VERSION: '22'
+  RUST_VERSION: '1.101.0'
+
+jobs:
+  screens:
+    name: screen tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: app/client/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+
+  windows:
+    name: Windows
+    needs: screens
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: app/client/package-lock.json
+      - uses: dtolnay/rust-toolchain@4c1076c8ca0c844a9e464ff36e47574445b0b40a # 1.101.0
+        with: { toolchain: '${{ env.RUST_VERSION }}' }
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with: { workspaces: app/client/src-tauri }
+      - run: npm ci --no-audit --no-fund
+      - run: npx tauri build --bundles msi,nsis
+      - name: Install, start and screenshot
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force shots | Out-Null
+          $setup = Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
+          Start-Process $setup.FullName -ArgumentList '/S' -Wait
+          $exe = Get-ChildItem $env:LOCALAPPDATA -Recurse -Depth 2 -Filter gyan-samvaad.exe | Select-Object -First 1
+          if (-not $exe) { throw 'the installer did not install gyan-samvaad.exe' }
+          Write-Host "installed: $($exe.FullName)"
+          $app = Start-Process $exe.FullName -PassThru
+          Start-Sleep -Seconds 15
+          if ($app.HasExited) { throw "the app exited with code $($app.ExitCode)" }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bitmap = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
+          [System.Drawing.Graphics]::FromImage($bitmap).CopyFromScreen($screen.Location, [System.Drawing.Point]::Empty, $screen.Size)
+          $bitmap.Save("$PWD/shots/windows.png")
+          Stop-Process -Id $app.Id
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-x64
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            app/client/src-tauri/target/release/bundle/msi/*.msi
+            app/client/src-tauri/target/release/bundle/nsis/*-setup.exe
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: shots-windows, retention-days: 14, path: app/client/shots/, if-no-files-found: ignore }
+
+  macos:
+    name: macOS
+    needs: screens
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: app/client/package-lock.json
+      - uses: dtolnay/rust-toolchain@4c1076c8ca0c844a9e464ff36e47574445b0b40a # 1.101.0
+        with: { toolchain: '${{ env.RUST_VERSION }}', targets: 'aarch64-apple-darwin,x86_64-apple-darwin' }
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with: { workspaces: app/client/src-tauri }
+      - run: npm ci --no-audit --no-fund
+      - run: npx tauri build --target universal-apple-darwin --bundles app,dmg
+      - name: Check, start and screenshot
+        run: |
+          set -euo pipefail
+          bundle=src-tauri/target/universal-apple-darwin/release/bundle
+          app="$bundle/macos/Gyan Samvaad.app"
+          plutil -p "$app/Contents/Info.plist"
+          lipo -info "$app/Contents/MacOS/gyan-samvaad"
+          codesign -dv "$app" 2>&1
+          ls -l "$bundle"/dmg/
+          mkdir -p shots
+          open "$app"
+          sleep 15
+          pgrep -x gyan-samvaad
+          screencapture -x shots/macos.png
+          pkill -x gyan-samvaad
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos-universal
+          retention-days: 14
+          if-no-files-found: error
+          path: app/client/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: shots-macos, retention-days: 14, path: app/client/shots/, if-no-files-found: ignore }
+
+  ios:
+    name: iOS (simulator)
+    needs: screens
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: app/client/package-lock.json
+      - uses: dtolnay/rust-toolchain@4c1076c8ca0c844a9e464ff36e47574445b0b40a # 1.101.0
+        with: { toolchain: '${{ env.RUST_VERSION }}', targets: 'aarch64-apple-ios-sim' }
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with: { workspaces: app/client/src-tauri }
+      - run: brew install xcodegen
+      - run: npm ci --no-audit --no-fund
+      # The Xcode project is made fresh here: it can only be made on a Mac (see app/README.md)
+      - run: npx tauri ios init --ci
+      - run: npx tauri ios build --target aarch64-sim --ci
+      - name: Start in a simulator and screenshot
+        run: |
+          set -euo pipefail
+          app=$(find src-tauri/gen/apple/build -type d -name '*.app' -path '*simulator*' | head -1)
+          [ -n "$app" ] || { find src-tauri/gen/apple/build -maxdepth 4; exit 1; }
+          echo "app: $app"
+          plutil -p "$app/Info.plist"
+          device=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" "$app"
+          xcrun simctl launch "$device" io.github.rajatverma23.gyansamvaad
+          sleep 20
+          mkdir -p shots
+          xcrun simctl io "$device" screenshot shots/ios.png
+          xcrun simctl spawn "$device" launchctl list | grep -i gyansamvaad
+          ditto -c -k --keepParent "$app" gyan-samvaad-ios-simulator.zip
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-simulator
+          retention-days: 14
+          if-no-files-found: error
+          path: app/client/gyan-samvaad-ios-simulator.zip
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: shots-ios, retention-days: 14, path: app/client/shots/, if-no-files-found: ignore }

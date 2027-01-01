@@ -31,7 +31,7 @@ case "${1:-build}" in
     run "$@"
     ;;
   build)
-    run bash -c 'npm ci --no-audit --no-fund && npx tauri build'
+    run bash -c 'npm ci --no-audit --no-fund && npx tauri build --bundles deb,appimage'
     rm -rf "$here/dist-linux" && mkdir -p "$here/dist-linux"
     cp "$cache"/gyan-app-target/release/bundle/deb/*.deb "$cache"/gyan-app-target/release/bundle/appimage/*.AppImage "$here/dist-linux/"
     ls -l "$here/dist-linux"
