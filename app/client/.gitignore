@@ -3,3 +3,4 @@ dist-linux/
 src-tauri/target/
 src-tauri/gen/schemas/
 e2e/shots/
+dist-android/

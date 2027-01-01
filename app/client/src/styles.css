@@ -740,6 +740,33 @@ textarea:focus-visible {
     display: none;
   }
 
+  /* A phone: the header stays one row, with the mark standing for the name, and short labels */
+  .languages .long,
+  .account .long {
+    display: none;
+  }
+
+  .account:not(.signed-in) {
+    width: 2.25rem;
+    padding: 0;
+    display: grid;
+    place-items: center;
+  }
+
+  header {
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+  }
+
+  .brand h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   .question {
     max-width: 92%;
   }
@@ -836,5 +863,37 @@ header {
   .confirm button,
   .chip {
     min-height: 2.75rem;
+  }
+}
+
+/* The private-network test build says so, on every screen size */
+.test-build {
+  padding: 0.1rem 0.45rem;
+  border-radius: 0.4rem;
+  background: #b3261e;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+/* Short labels only where the header is narrow */
+.short {
+  display: none;
+}
+
+@media (max-width: 30rem) {
+  span.short {
+    display: inline;
+  }
+
+  svg.short {
+    display: block;
+  }
+}
+
+@media (max-width: 30rem) and (pointer: coarse) {
+  .account:not(.signed-in) {
+    width: 2.75rem;
   }
 }

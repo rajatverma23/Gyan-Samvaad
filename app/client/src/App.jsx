@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import AccountDialog from './AccountDialog.jsx'
 import Answer from './Answer.jsx'
-import { askQuestion, getMe, serverAddress } from './api.js'
+import { askQuestion, getMe, lanTest, serverAddress } from './api.js'
 import Composer, { MAX_LENGTH } from './Composer.jsx'
 import HistoryPanel from './HistoryPanel.jsx'
 import ServerScreen from './ServerScreen.jsx'
@@ -9,6 +9,7 @@ import { load, save } from './storage.js'
 import { STRINGS } from './strings.js'
 
 const LANGUAGES = { en: 'English', hi: 'हिन्दी' }
+const SHORT = { en: 'En', hi: 'हि' } // on a narrow phone
 const SLOW_AFTER_MS = 4000
 // owner: the account the chat on screen belongs to, null for a guest's
 const EMPTY_CHAT = { conversationId: null, messages: [], owner: null }
@@ -70,6 +71,23 @@ export default function App() {
   }, [theme])
 
   useEffect(() => save('localStorage', 'chat', chat), [chat])
+
+  // The back button (Android) closes what is open over the chat, instead of leaving the app:
+  // each panel adds a history entry, and going back closes it
+  const overlay = panel !== null || changingServer
+  useEffect(() => {
+    if (!overlay) return
+    window.history.pushState({ overlay: true }, '')
+    const back = () => {
+      setPanel(null)
+      setChangingServer(false)
+    }
+    window.addEventListener('popstate', back)
+    return () => {
+      window.removeEventListener('popstate', back)
+      if (window.history.state?.overlay) window.history.back() // closed on screen: drop its entry
+    }
+  }, [overlay])
 
   const refreshMe = useCallback(async () => {
     if (!serverAddress()) return
@@ -230,12 +248,14 @@ export default function App() {
             <h1>{language === 'hi' ? 'ज्ञान संवाद' : 'Gyan Samvaad'}</h1>
             <p>{t.tagline}</p>
           </div>
+          {lanTest() && <span className="test-build">{t.testBuild}</span>}
         </div>
         <div className="controls">
           <div className="languages" role="group" aria-label={t.languageLabel}>
             {Object.entries(LANGUAGES).map(([code, name]) => (
-              <button key={code} type="button" lang={code} aria-pressed={language === code} onClick={() => setLanguage(code)}>
-                {name}
+              <button key={code} type="button" lang={code} aria-pressed={language === code} aria-label={name} onClick={() => setLanguage(code)}>
+                <span className="long">{name}</span>
+                <span className="short">{SHORT[code]}</span>
               </button>
             ))}
           </div>
@@ -261,7 +281,17 @@ export default function App() {
               aria-label={me.signed_in ? `${t.account}: ${me.email}` : t.signIn}
               title={me.signed_in ? me.email : t.signIn}
             >
-              {me.signed_in ? me.email[0].toUpperCase() : t.signIn}
+              {me.signed_in ? (
+                me.email[0].toUpperCase()
+              ) : (
+                <>
+                  <span className="long">{t.signIn}</span>
+                  <svg className="short" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                    <circle cx="12" cy="8" r="4" />
+                    <path d="M4 21a8 8 0 0 1 16 0" />
+                  </svg>
+                </>
+              )}
             </button>
           )}
         </div>

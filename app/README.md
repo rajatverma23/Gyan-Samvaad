@@ -11,7 +11,7 @@ servers. It reads the same question files, in [`data/`](../data/).
 | `client/` | the app: its screens (React) and its shell (Tauri 2), the Linux build and the tests |
 | `compose.yaml` | the app server's database, answer model and speech service |
 
-Being built, one step at a time: C1 server (done), C2 voice (done), C3 the app and a Linux build (done), C4 Android,
+Being built, one step at a time: C1 server (done), C2 voice (done), C3 the app and a Linux build (done), C4 Android (done),
 C5 Windows, macOS and iPhone/iPad, C6 deploying and releases.
 
 ## Server setup
@@ -142,6 +142,52 @@ WebKitGTK 4.1 and GStreamer (Debian 12, Ubuntu 22.04 or newer); `apt` fetches th
 
 For development: `npm run tauri dev`, in the build image or with Rust and the
 [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) installed.
+
+### Building for Android
+
+Also in Docker, as you. The Android SDK and NDK are fetched once into `~/.cache/android-sdk` (about
+3 GB; this accepts Google's Android SDK licence), Gradle's files go in `~/.cache/gradle`.
+
+```bash
+cd client
+build/android.sh sdk     # once
+build/android.sh key     # once: your release signing key, see below
+build/android.sh build   # dist-android/
+```
+
+| File | What it is |
+|---|---|
+| `gyan-samvaad-0.1.0.apk` | the app, for installing on a phone (about 10 MB) |
+| `gyan-samvaad-0.1.0.aab` | the same, in the form the Play Store takes (C6) |
+| `gyan-samvaad-0.1.0-lan-test.apk` | the **test app**, see below |
+
+Both APKs hold the code for 64-bit and 32-bit ARM phones, need Android 7 or newer, and ask for the
+internet and the microphone only. Android asks the person before the microphone is first used. The
+Android project is in `client/src-tauri/gen/android/` (made by `build/android.sh init`); its own changes
+are the two permissions, the signing settings, the test app, the colour behind the system bars, and
+`MainActivity` keeping the screens clear of the status bar, the navigation bar and the keyboard.
+The back button closes an open panel before it leaves the app.
+
+**The signing key.** `build/android.sh key` makes `~/.local/share/gyan-samvaad/android/release.jks`
+and `keystore.properties` (its password), readable only by you and never in the repository. Every
+update of the app must be signed with the same key, so **copy both files somewhere safe** (not this
+server only). If the key is lost, phones must uninstall the app and install it again; once the app is
+in the Play Store with Play App Signing, this key is only the upload key, and Google can replace it.
+Without the key, release builds come out unsigned.
+
+**The test app** (`-lan-test.apk`, named "Gyan Samvaad (test)", with a TEST mark on screen) also
+accepts a plain `http://` address on a private network (10.x, 172.16–31.x, 192.168.x), for trying the
+app before the server has an HTTPS address. It has its own app ID
+(`io.github.rajatverma23.gyansamvaad.lantest`), so it installs beside the real app. The real app
+refuses such addresses: its screens, its security policy and its Android settings all allow only
+`https://` (and the device itself).
+
+To install an APK: copy it to the phone, open it, and allow installing apps from that source when
+Android asks. There is no emulator on this server, so the Android app is tried on a real phone.
+
+To reach an app server on this machine from a phone on the same network, the server must listen on
+the network address for the time of the test (`--host 10.8.1.104` instead of `127.0.0.1`), and then
+be put back.
 
 ### The icon
 

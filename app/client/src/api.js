@@ -21,10 +21,15 @@ export class ApiError extends Error {
 export const serverAddress = () => load('localStorage', SERVER, null)
 
 const LOCAL = new Set(['localhost', '127.0.0.1', '[::1]'])
+const PRIVATE = /^(10\.\d{1,3}|192\.168|172\.(1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}$/
+
+/** The private-network test build (VITE_LAN_TEST=1): it may also use plain http inside a private network. */
+export const lanTest = () => import.meta.env.VITE_LAN_TEST === '1'
 
 /**
  * A typed address made tidy, or the reason it cannot be used: 'notAddress' or 'notSecure'.
- * Plain http is only for a server on this same device, for testing.
+ * Plain http is only for a server on this same device, for testing, or in the test build a
+ * private network address such as 10.8.1.104 or 192.168.1.5.
  */
 export function readAddress(text) {
   let url
@@ -36,7 +41,8 @@ export function readAddress(text) {
   if (!['https:', 'http:'].includes(url.protocol) || !url.hostname || url.username || url.password || url.search || url.hash) {
     return { problem: 'notAddress' }
   }
-  if (url.protocol === 'http:' && !LOCAL.has(url.hostname)) return { problem: 'notSecure' }
+  const allowed = LOCAL.has(url.hostname) || (lanTest() && PRIVATE.test(url.hostname))
+  if (url.protocol === 'http:' && !allowed) return { problem: 'notSecure' }
   return { address: `${url.origin}${url.pathname.replace(/\/+$/, '')}` }
 }
 
