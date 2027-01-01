@@ -8,10 +8,10 @@ servers. It reads the same question files, in [`data/`](../data/).
 |---|---|
 | `server/` | the app server: API, database tables, import of `data/`, answering, voice |
 | `speech/` | the app server's speech service: speech to text and text to speech |
-| `client/` | the app (from step C3) |
+| `client/` | the app: its screens (React) and its shell (Tauri 2), the Linux build and the tests |
 | `compose.yaml` | the app server's database, answer model and speech service |
 
-Being built, one step at a time: C1 server (done), C2 voice (done), C3 the app and a Linux build, C4 Android,
+Being built, one step at a time: C1 server (done), C2 voice (done), C3 the app and a Linux build (done), C4 Android,
 C5 Windows, macOS and iPhone/iPad, C6 deploying and releases.
 
 ## Server setup
@@ -104,15 +104,70 @@ minute; five wrong passwords for an email block it for 15 minutes.
 
 Forgotten password: `.venv/bin/python -m gyan_app.accounts set-password EMAIL`.
 
+## The app
+
+One app for Android, iPhone/iPad, Windows, macOS and Linux, made with Tauri 2: the screens are React
+(in `client/src/`), shown in the device's own web view, and they talk only to the app server. Its ID is
+`io.github.rajatverma23.gyansamvaad`.
+
+- **First start:** the app asks for the server's address and checks that an app server answers there.
+  The address must be `https://`, except a server on the same device (`http://localhost` or
+  `http://127.0.0.1`), for testing. It can be changed later under Account; another server means
+  signing out and a cleared screen, because accounts and chats belong to one server.
+- **On the device:** the server address, the guest and account tokens, the chat on screen, and the
+  chosen language and theme are kept in the app's own storage, which no website or other app can read.
+  Signing out, deleting the account, or the server forgetting a sign-in removes the account token.
+- **The same as the website:** English and Hindi, light and dark theme, the answer with its verse and
+  reference, history, ratings, guest chats moved to an account only when asked. Voice (the microphone
+  and Listen) shows when the server has it (`speech: true`). Manuscript links open in the device's
+  browser.
+- **Only what it needs:** the app's content security policy lets it connect only to `https:` servers
+  and to this device, and the only device feature it may ask for is opening an `https://` link in the
+  browser. On Linux only the microphone is allowed, never the camera.
+
+### Building for Linux
+
+Everything runs in Docker as you; nothing is installed on the machine. The caches are in `~/.cache`
+(`cargo`, `npm`, `gyan-app-target`, `gyan-app-home`).
+
+```bash
+cd client
+npm ci                  # for the screen tests; the build does its own
+build/linux.sh          # dist-linux/: a .deb (about 3 MB) and an AppImage (about 95 MB)
+```
+
+The first build downloads the Rust crates and takes some minutes; later ones are quicker. To install:
+`sudo apt install ./dist-linux/*.deb`, or make the AppImage executable and run it. The .deb needs
+WebKitGTK 4.1 and GStreamer (Debian 12, Ubuntu 22.04 or newer); `apt` fetches them.
+
+For development: `npm run tauri dev`, in the build image or with Rust and the
+[Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) installed.
+
+### The icon
+
+`client/icon.svg`: ज्ञ on a saffron circle. To change it, replace that file (square, 1024 × 1024) and run
+`build/linux.sh icons`, which makes every size for every platform in `client/src-tauri/icons/`.
+
 ## Tests
 
 ```bash
-cd server && .venv/bin/pytest
+cd server && .venv/bin/pytest                   # the server
+cd client && npm test                           # the screens
+cd client && build/linux.sh && e2e/linux.sh     # the real Linux app, end to end
 ```
 
-They use the database `gyan_app_test`, not `gyan_app`, with stand-ins for the models.
+The server tests use the database `gyan_app_test`, not `gyan_app`, with stand-ins for the models.
+The screen tests use a stand-in server.
+
+The end-to-end test runs the built app in the build image, on a screen without a monitor, driven
+through WebDriver. It needs the app server running on port 8110 (or `SERVER=...`), with voice for the
+voice steps. It starts the app as if for the first time, enters the address, asks in English and
+Hindi, plays an answer, records with WebKit's made-up microphone (a tone, so the words come back as
+"beep"), rates, creates an account that keeps the guest chats, opens history, switches theme and
+window size, and signs out. Screenshots go to `client/e2e/shots/`. It creates an account
+`e2e-…@example.test` each time; remove those afterwards.
 
 ## Where the code came from
 
-The answering, import, history and voice code, and the speech service, started as a copy of the website's, and now changes on its own:
+The answering, import, history and voice code, the speech service, and the app's screens started as a copy of the website's, and now changes on its own:
 a fix in one product does not reach the other.
